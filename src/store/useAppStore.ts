@@ -178,7 +178,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         /* ignore */
       }
       const actuel = get().utilisateur?.id ?? savedId;
-      const utilisateur = actuel ? utilisateurs.find((u) => u.id === actuel && u.actif) ?? null : null;
+      const adminParDefaut =
+        utilisateurs.find((u) => u.role === 'admin' && u.actif) ??
+        utilisateurs.find((u) => u.actif) ??
+        null;
+      const utilisateur = (actuel ? utilisateurs.find((u) => u.id === actuel && u.actif) : null) ?? adminParDefaut;
 
       set({
         pret: true,
