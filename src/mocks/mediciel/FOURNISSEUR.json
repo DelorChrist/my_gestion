@@ -1,0 +1,72 @@
+{
+  "_commentaire": "Fixture simulée — format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
+  "success": true,
+  "table": "FOURNISSEUR",
+  "count": 8,
+  "data": [
+    {
+      "IDFOURNISSEUR": "501",
+      "CODEFOURNISSEUR": "F001",
+      "RAISONSOCIALE": "LABOREX CI",
+      "ADRESSE": "Zone 4, Bd de Marseille, Abidjan",
+      "TELEPHONE": "+225 27 21 30 10 50",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "502",
+      "CODEFOURNISSEUR": "F002",
+      "RAISONSOCIALE": "COPHARMED",
+      "ADRESSE": "Treichville, Abidjan",
+      "TELEPHONE": "+225 27 21 34 19 51",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "503",
+      "CODEFOURNISSEUR": "F003",
+      "RAISONSOCIALE": "DPCI - DISTRIBUTION PHARMACEUTIQUE CI",
+      "ADRESSE": "Yopougon, Abidjan",
+      "TELEPHONE": "+225 27 21 38 28 52",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "504",
+      "CODEFOURNISSEUR": "F004",
+      "RAISONSOCIALE": "TEDIS PHARMA CI",
+      "ADRESSE": "Vridi, Abidjan",
+      "TELEPHONE": "+225 27 21 42 37 53",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "505",
+      "CODEFOURNISSEUR": "F005",
+      "RAISONSOCIALE": "UBIPHARM CÔTE D'IVOIRE",
+      "ADRESSE": "Marcory, Abidjan",
+      "TELEPHONE": "+225 27 21 46 46 54",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "506",
+      "CODEFOURNISSEUR": "F006",
+      "RAISONSOCIALE": "SIMM - MATÉRIEL MÉDICAL",
+      "ADRESSE": "Plateau, Abidjan",
+      "TELEPHONE": "+225 27 21 50 55 55",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "507",
+      "CODEFOURNISSEUR": "F007",
+      "RAISONSOCIALE": "CIE - COMPAGNIE IVOIRIENNE D'ÉLECTRICITÉ",
+      "ADRESSE": "Treichville, Abidjan",
+      "TELEPHONE": "+225 27 21 54 64 56",
+      "ACTIF": 1
+    },
+    {
+      "IDFOURNISSEUR": "508",
+      "CODEFOURNISSEUR": "F008",
+      "RAISONSOCIALE": "SODECI",
+      "ADRESSE": "Treichville, Abidjan",
+      "TELEPHONE": "+225 27 21 58 73 57",
+      "ACTIF": 1
+    }
+  ]
+}

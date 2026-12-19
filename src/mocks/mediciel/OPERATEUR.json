@@ -1,0 +1,116 @@
+{
+  "_commentaire": "Fixture simulée — format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
+  "success": true,
+  "table": "OPERATEUR",
+  "count": 12,
+  "data": [
+    {
+      "IDOPERATEUR": "1001",
+      "MATRICULE": "EMP-001",
+      "NOM": "KOUASSI",
+      "PRENOM": "Aya Marie",
+      "FONCTION": "Pharmacien titulaire",
+      "TELEPHONE": "+225 07 10 20 40 11",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1002",
+      "MATRICULE": "EMP-002",
+      "NOM": "YAO",
+      "PRENOM": "Konan Serge",
+      "FONCTION": "Responsable de stock",
+      "TELEPHONE": "+225 07 17 23 41 16",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1003",
+      "MATRICULE": "EMP-003",
+      "NOM": "KOUADIO",
+      "PRENOM": "Jean-Marc",
+      "FONCTION": "Comptable / trésorier",
+      "TELEPHONE": "+225 07 24 26 42 21",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1004",
+      "MATRICULE": "EMP-004",
+      "NOM": "TRAORE",
+      "PRENOM": "Fatoumata",
+      "FONCTION": "Auxiliaire en pharmacie",
+      "TELEPHONE": "+225 07 31 29 43 26",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1005",
+      "MATRICULE": "EMP-005",
+      "NOM": "N'GUESSAN",
+      "PRENOM": "Adjoua Bernadette",
+      "FONCTION": "Auxiliaire en pharmacie",
+      "TELEPHONE": "+225 07 38 32 44 31",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1006",
+      "MATRICULE": "EMP-006",
+      "NOM": "KONE",
+      "PRENOM": "Ibrahim",
+      "FONCTION": "Pharmacien assistant",
+      "TELEPHONE": "+225 07 45 35 45 36",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1007",
+      "MATRICULE": "EMP-007",
+      "NOM": "BAMBA",
+      "PRENOM": "Moussa",
+      "FONCTION": "Magasinier",
+      "TELEPHONE": "+225 07 52 38 46 41",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1008",
+      "MATRICULE": "EMP-008",
+      "NOM": "COULIBALY",
+      "PRENOM": "Awa",
+      "FONCTION": "Caissière",
+      "TELEPHONE": "+225 07 59 41 47 46",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1009",
+      "MATRICULE": "EMP-009",
+      "NOM": "OUATTARA",
+      "PRENOM": "Mariam",
+      "FONCTION": "Auxiliaire en pharmacie",
+      "TELEPHONE": "+225 07 66 44 48 51",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1010",
+      "MATRICULE": "EMP-010",
+      "NOM": "DIABATE",
+      "PRENOM": "Sékou",
+      "FONCTION": "Coursier",
+      "TELEPHONE": "+225 07 73 47 49 56",
+      "ACTIF": 0
+    },
+    {
+      "IDOPERATEUR": "1011",
+      "MATRICULE": "EMP-011",
+      "NOM": "GNAGNE",
+      "PRENOM": "Eliane",
+      "FONCTION": "Vendeuse en parapharmacie",
+      "TELEPHONE": "+225 07 80 50 50 61",
+      "ACTIF": 1
+    },
+    {
+      "IDOPERATEUR": "1012",
+      "MATRICULE": "EMP-012",
+      "NOM": "AKA",
+      "PRENOM": "Ange-Marie",
+      "FONCTION": "Caissière",
+      "TELEPHONE": "+225 07 87 53 51 66",
+      "ACTIF": 1
+    }
+  ]
+}
