@@ -32,7 +32,7 @@ export function LoginPage() {
         className="card w-full max-w-2xl p-6 sm:p-8"
       >
         <div className="flex flex-col items-center text-center">
-          <img src="/logo.png" alt="Logo MY GESTION" className="h-14 w-auto object-contain" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Logo MY GESTION" className="h-14 w-auto object-contain" />
           <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-ink">
             MY GESTION
           </h1>

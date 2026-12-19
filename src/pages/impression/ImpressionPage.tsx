@@ -246,7 +246,7 @@ export function ImpressionPage() {
       <div className="print-area card mx-auto max-w-[920px] bg-white p-6 text-slate-900 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-primary pb-4">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="Logo" className="h-10 w-auto object-contain" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Logo" className="h-10 w-auto object-contain" />
             <div>
               <div className="font-display text-base font-extrabold text-slate-900">{parametres.nomStructure}</div>
               <div className="text-[11px] text-slate-600">{parametres.adresseStructure}</div>

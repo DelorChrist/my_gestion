@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { ModuleId } from '@/domain';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ToastContainer } from '@/components/ui/ToastContainer';
@@ -54,7 +54,7 @@ export default function App() {
   }, [chargerTout]);
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <ToastContainer />
       {!pret ? (
         <SqueletteChargement />
@@ -98,6 +98,6 @@ export default function App() {
           </Routes>
         </AppLayout>
       )}
-    </BrowserRouter>
+    </HashRouter>
   );
 }

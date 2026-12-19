@@ -14,7 +14,7 @@ export function Header() {
         {/* Gauche : logo + titre */}
         <Link to="/" className="flex items-center gap-3 min-w-0 group">
           <img
-            src="/logo.png"
+            src={`${import.meta.env.BASE_URL}logo.png`}
             alt="Logo MY GESTION"
             className="h-10 w-auto shrink-0 object-contain transition-transform group-hover:scale-105"
           />
