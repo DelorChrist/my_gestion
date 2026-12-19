@@ -184,8 +184,8 @@ export function HomePage() {
             <Badge ton="danger">{alertesAccueil.length} type{alertesAccueil.length > 1 ? 's' : ''}</Badge>
           </div>
 
-          <div className="alert-marquee py-0.5">
-            <div className="alert-marquee-track">
+          <div className="alert-marquee overflow-hidden py-0.5">
+            <div className="alert-marquee-track flex w-max flex-nowrap items-stretch gap-2.5 sm:gap-3">
               {[...alertesAccueil, ...alertesAccueil].map((a, idx) => {
                 const Icon = a.icone;
                 const borderTon =
@@ -206,9 +206,9 @@ export function HomePage() {
                     to={a.lien}
                     aria-hidden={idx >= alertesAccueil.length ? true : undefined}
                     tabIndex={idx >= alertesAccueil.length ? -1 : undefined}
-                    className={`flex w-[275px] shrink-0 items-center gap-3 rounded-ctl border bg-surface px-3 py-2.5 transition ${borderTon}`}
+                    className={`flex w-[240px] sm:w-[275px] shrink-0 items-center gap-2.5 sm:gap-3 rounded-ctl border bg-surface px-3 py-2 sm:py-2.5 transition ${borderTon}`}
                   >
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTon}`}>
+                    <span className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl ${iconTon}`}>
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">

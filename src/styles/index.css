@@ -223,22 +223,37 @@
 .alert-marquee {
   position: relative;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
 }
 .alert-marquee-track {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: 0.75rem;
   width: max-content;
-  animation: alertMarquee 28s linear infinite;
+  will-change: transform;
+  animation: alertMarquee 26s linear infinite;
 }
 .alert-marquee:hover .alert-marquee-track,
-.alert-marquee:focus-within .alert-marquee-track {
+.alert-marquee:focus-within .alert-marquee-track,
+.alert-marquee:active .alert-marquee-track {
   animation-play-state: paused;
 }
 @keyframes alertMarquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (max-width: 640px) {
+  .alert-marquee {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  }
+  .alert-marquee-track {
+    gap: 0.625rem;
+    animation-duration: 22s;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .alert-marquee {
