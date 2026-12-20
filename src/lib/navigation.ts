@@ -36,12 +36,15 @@ export const MODULES: DefModule[] = [
   {
     id: 'tresorerie',
     titre: 'Trésorerie',
-    description: 'Comptes, entrées/sorties, transferts, chèques, remises et versements d\'espèces.',
+    description: 'Opérations, gestion des comptes, chèques et remises, recettes et rubriques.',
     chemin: '/tresorerie',
     icone: Wallet,
     sousPages: [
-      { libelle: 'Comptes et journal', chemin: '/tresorerie' },
+      { libelle: 'Opérations de trésorerie', chemin: '/tresorerie' },
+      { libelle: 'Gestion des comptes', chemin: '/tresorerie/comptes' },
       { libelle: 'Chèques et remises', chemin: '/tresorerie/cheques' },
+      { libelle: 'Recettes', chemin: '/tresorerie/recettes' },
+      { libelle: 'Rubriques d\'opérations', chemin: '/tresorerie/rubriques' },
       { libelle: 'Versements d\'espèces', chemin: '/tresorerie/versements' },
     ],
   },

@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Ban, Check, Paperclip, Plus, Trash2, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeftRight, Ban, Check, Landmark, Paperclip, Plus, Trash2 } from 'lucide-react';
 import type { OperationTresorerie } from '@/domain';
-import { Card3D } from '@/components/cards3d/Card3D';
 import { Badge, SourceBadge } from '@/components/ui/Badge';
 import { DataTable, type Colonne } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { operationsDesRecettes, situationsComptes } from '@/lib/calculs';
 import { aujourdhui } from '@/lib/dates';
 import { formatDate, formatFCFA } from '@/lib/format';
-import { STATUT_OPERATION, TYPES_COMPTE } from '@/lib/statuts';
+import { STATUT_OPERATION } from '@/lib/statuts';
 import { dataSource } from '@/services';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -251,9 +251,9 @@ export function TresoreriePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">Trésorerie & comptes</h1>
+          <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">Opérations de trésorerie</h1>
           <p className="text-xs text-ink-soft">
-            Soldes théoriques par compte, entrées/sorties et transferts inter-comptes (jamais comptés en charge).
+            Journal chronologique des entrées/sorties, validation et transferts inter-comptes (jamais comptés en charge).
           </p>
         </div>
         {peutCreer && (
@@ -268,37 +268,24 @@ export function TresoreriePage() {
         )}
       </div>
 
-      {/* Cartes des comptes */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {situations.map((s) => (
-          <Card3D key={s.compte.id} tiltMax={4} className="p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <Badge ton="primary">{TYPES_COMPTE[s.compte.type]}</Badge>
-                <h2 className="mt-1.5 font-display text-base font-bold text-ink">{s.compte.nom}</h2>
-                {s.compte.numero && <div className="font-mono text-[11px] text-ink-faint">{s.compte.numero}</div>}
-              </div>
-              <div className="icon-3d h-10 w-10 rounded-xl">
-                <Wallet className="h-5 w-5" />
-              </div>
-            </div>
-
-            <div className="num mt-3 font-display text-2xl font-extrabold text-ink">{formatFCFA(s.solde)}</div>
-
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[11px] text-ink-soft">
-              <span>Initial :</span>
-              <span className="num text-right font-semibold text-ink">{formatFCFA(s.soldeInitial)}</span>
-              <span>Entrées :</span>
-              <span className="num text-right font-semibold text-success">+ {formatFCFA(s.entrees)}</span>
-              <span>Sorties :</span>
-              <span className="num text-right font-semibold text-danger">− {formatFCFA(s.sorties)}</span>
-              <span>Transferts nets :</span>
-              <span className="num text-right font-semibold text-primary">
-                {formatFCFA(s.transfertsEntrants - s.transfertsSortants, { signe: true })}
-              </span>
-            </div>
-          </Card3D>
-        ))}
+      {/* Résumé compact renvoyant vers la sous-page « Gestion des comptes » */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface-muted px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+            <Landmark className="h-4 w-4 text-primary" />
+            Solde consolidé :{' '}
+            <strong className="num text-sm text-primary">
+              {formatFCFA(situations.reduce((s, x) => s + x.solde, 0))}
+            </strong>
+          </span>
+          <span className="text-ink-faint">•</span>
+          <span className="text-ink-soft">
+            {comptes.filter((c) => c.actif).length} compte(s) actif(s)
+          </span>
+        </div>
+        <Link to="/tresorerie/comptes" className="font-semibold text-primary hover:underline">
+          Gérer les comptes →
+        </Link>
       </div>
 
       {/* Journal chronologique */}

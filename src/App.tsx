@@ -20,6 +20,8 @@ import { PeremptionsPage } from '@/pages/peremptions/PeremptionsPage';
 import { RapportsPage } from '@/pages/rapports/RapportsPage';
 import { SyntheseEcartsPage } from '@/pages/rapports/SyntheseEcartsPage';
 import { ChequesPage } from '@/pages/tresorerie/ChequesPage';
+import { ComptesPage } from '@/pages/tresorerie/ComptesPage';
+import { RubriquesPage } from '@/pages/tresorerie/RubriquesPage';
 import { TresoreriePage } from '@/pages/tresorerie/TresoreriePage';
 import { VersementsPage } from '@/pages/tresorerie/VersementsPage';
 import { AuditPage } from '@/pages/utilisateurs/AuditPage';
@@ -69,7 +71,10 @@ export default function App() {
             <Route path="/tableau-de-bord/recettes" element={<Garde module="dashboard"><RecettesPage /></Garde>} />
 
             <Route path="/tresorerie" element={<Garde module="tresorerie"><TresoreriePage /></Garde>} />
+            <Route path="/tresorerie/comptes" element={<Garde module="tresorerie"><ComptesPage /></Garde>} />
             <Route path="/tresorerie/cheques" element={<Garde module="tresorerie"><ChequesPage /></Garde>} />
+            <Route path="/tresorerie/recettes" element={<Garde module="tresorerie"><RecettesPage /></Garde>} />
+            <Route path="/tresorerie/rubriques" element={<Garde module="tresorerie"><RubriquesPage /></Garde>} />
             <Route path="/tresorerie/versements" element={<Garde module="tresorerie"><VersementsPage /></Garde>} />
 
             <Route path="/depenses" element={<Garde module="depenses"><DepensesPage /></Garde>} />
