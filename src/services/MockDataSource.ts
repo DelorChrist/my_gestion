@@ -73,6 +73,8 @@ import type {
 const STORAGE_KEY = 'my_gestion_demo_v1';
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const genRef = (prefix: string, date: string, count: number) =>
+  `${prefix}-${date.replace(/-/g, '')}-${String(count + 1).padStart(3, '0')}`;
 
 export class MockDataSource implements DataSource {
   private db: EtatBase;
@@ -230,6 +232,7 @@ export class MockDataSource implements DataSource {
     exiger(controlerOperation(o));
     const now = maintenantIso();
     const statut = o.type === 'sortie' ? this.statutValidation(o.montant) : 'validee';
+    const refPiece = o.referencePiece?.trim() || genRef('OP', o.date, this.db.operations.length);
     const op: OperationTresorerie = {
       id: uid('op'),
       type: o.type,
@@ -238,7 +241,7 @@ export class MockDataSource implements DataSource {
       compteId: o.compteId,
       categorie: o.categorie,
       motif: o.motif.trim(),
-      referencePiece: o.referencePiece?.trim() || undefined,
+      referencePiece: refPiece,
       justificatif: o.justificatif,
       utilisateurId: userId,
       statut,
@@ -264,6 +267,7 @@ export class MockDataSource implements DataSource {
       derogationAutorisee: this.db.parametres.autoriserDerogationSolde,
     }));
     const now = maintenantIso();
+    const refPiece = t.referencePiece?.trim() || genRef('TRF', t.date, this.db.operations.length);
     const op: OperationTresorerie = {
       id: uid('op-tr'),
       type: 'transfert',
@@ -273,7 +277,7 @@ export class MockDataSource implements DataSource {
       compteDestinationId: t.compteDestinationId,
       categorie: 'Transfert interne',
       motif: t.motif.trim() || 'Transfert entre comptes',
-      referencePiece: t.referencePiece?.trim() || undefined,
+      referencePiece: refPiece,
       utilisateurId: userId,
       statut: 'validee',
       origine: 'manuel',
@@ -462,9 +466,10 @@ export class MockDataSource implements DataSource {
     const statut = this.statutValidation(d.montant);
     const depId = uid('dep');
     const opId = uid('op-dep');
+    const refPiece = genRef('DEP', d.date, this.db.depenses.length);
     this.db.operations.unshift({
       id: opId, type: 'sortie', date: d.date, montant: d.montant, compteId: d.compteId,
-      categorie: cat, motif: d.motif.trim(), justificatif: d.justificatif,
+      categorie: cat, motif: d.motif.trim(), referencePiece: refPiece, justificatif: d.justificatif,
       utilisateurId: userId, statut, origine: 'depense', origineId: depId, source: 'manuel',
       validation: statut === 'validee' ? { date: now, auteurId: userId } : undefined,
       historique: [{ date: now, auteurId: userId, action: 'Dépense enregistrée' }],

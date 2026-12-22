@@ -30,8 +30,6 @@ export function TresoreriePage() {
   const [opDest, setOpDest] = useState('');
   const [opCatId, setOpCatId] = useState(categories[0]?.id ?? '');
   const [opMotif, setOpMotif] = useState('');
-  const [opRef, setOpRef] = useState('');
-  const [opJustif, setOpJustif] = useState('');
   const [opDerog, setOpDerog] = useState('');
 
   const situations = useMemo(
@@ -68,8 +66,6 @@ export function TresoreriePage() {
     setOpDest(avecTransfert ? comptes.find((c) => c.id !== src)?.id ?? '' : '');
     setOpCatId(categories.find((c) => c.actif)?.id ?? categories[0]?.id ?? '');
     setOpMotif('');
-    setOpRef('');
-    setOpJustif('');
     setOpDerog('');
     setModOp(true);
   };
@@ -88,12 +84,11 @@ export function TresoreriePage() {
               compteSourceId: sourceIdEffectif,
               compteDestinationId: opDest,
               motif: opMotif,
-              referencePiece: opRef || undefined,
               derogation: depassement ? opDerog : undefined,
             },
             uid,
           ),
-        'Transfert entre comptes enregistré (non compté en charge).',
+        'Transfert entre comptes enregistré (référence générée automatiquement).',
       );
       if (ok) setModOp(false);
     } else {
@@ -106,11 +101,10 @@ export function TresoreriePage() {
               categorieId: opCatId || categories[0]?.id || '',
               motif: opMotif,
               compteId: sourceIdEffectif,
-              justificatif: opJustif || undefined,
             },
             uid,
           ),
-        'Dépense enregistrée automatiquement (journal & dépenses mis à jour).',
+        'Dépense enregistrée automatiquement (référence générée automatiquement).',
       );
       if (ok) setModOp(false);
     }
@@ -463,19 +457,6 @@ export function TresoreriePage() {
                   : 'Ex. Achat fournitures ou paiement facture'
               }
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="field-label">Référence pièce / bordereau</label>
-              <input type="text" value={opRef} onChange={(e) => setOpRef(e.target.value)} className="input" placeholder="Ex. FAC-042" />
-            </div>
-            {!estTransfert && (
-              <div>
-                <label className="field-label">Justificatif (nom de fichier)</label>
-                <input type="text" value={opJustif} onChange={(e) => setOpJustif(e.target.value)} className="input" placeholder="recu_042.pdf" />
-              </div>
-            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
