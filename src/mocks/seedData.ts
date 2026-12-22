@@ -1,5 +1,5 @@
 /**
- * DONNÉES DE DÉMONSTRATION — Officine en Côte d'Ivoire (FCFA).
+ * DONNÉES DE DÉMONSTRATION - Officine en Côte d'Ivoire (FCFA).
  * Les fixtures Mediciel sont chargées via les mappers, puis complétées par
  * les données gérées dans MY GESTION (comptes, opérations, dépenses, péremptions, etc.).
  * Les dates sont décalées par rapport à la date de référence des fixtures (2026-12-18)
@@ -146,8 +146,8 @@ export function construireBaseDemo(): EtatBase {
   const operations: OperationTresorerie[] = [];
   const depenses: Depense[] = [];
   const motifsDepenses: [string, string, number, string][] = [
-    ['cat-energ', 'Facture électricité CIE — mois précédent', 285_000, 'cpt-banque'],
-    ['cat-energ', 'Facture eau SODECI — trimestre', 74_500, 'cpt-banque'],
+    ['cat-energ', 'Facture électricité CIE - mois précédent', 285_000, 'cpt-banque'],
+    ['cat-energ', 'Facture eau SODECI - trimestre', 74_500, 'cpt-banque'],
     ['cat-fourn', 'Achat ramettes papier, étiquettes et sacs pharmacie', 145_000, 'cpt-caisse'],
     ['cat-transp', 'Course livraison urgente répartiteur Zone 4', 35_000, 'cpt-caisse'],
     ['cat-entr', 'Produits d\'entretien et désinfection comptoir', 62_000, 'cpt-caisse'],
@@ -158,7 +158,7 @@ export function construireBaseDemo(): EtatBase {
     ['cat-fourn', 'Rubans thermiques imprimantes caisses', 52_000, 'cpt-caisse'],
     ['cat-entr', 'Maintenance préventive climatisation officine', 160_000, 'cpt-banque'],
     ['cat-fonct', 'Forfait téléphonique professionnel équipe', 45_000, 'cpt-momo'],
-    ['cat-divers', 'Petite caisse — timbres fiscaux et courriers', 25_000, 'cpt-caisse'],
+    ['cat-divers', 'Petite caisse - timbres fiscaux et courriers', 25_000, 'cpt-caisse'],
     ['cat-fourn', 'Sachets plastiques biodégradables (lot 5000)', 110_000, 'cpt-caisse'],
     ['cat-banq', 'Commissions encaissement TPE / Mobile Money', 42_000, 'cpt-momo'],
     ['cat-entr', 'Désinsectisation trimestrielle réserve', 95_000, 'cpt-banque'],
@@ -264,7 +264,7 @@ export function construireBaseDemo(): EtatBase {
       montant,
       compteId,
       categorie: 'Règlement fournisseur',
-      motif: `Règlement ${f.reference} — ${obs}`,
+      motif: `Règlement ${f.reference} - ${obs}`,
       referencePiece: `REG-${f.reference}`,
       justificatif: `preuve_reg_${idx + 1}.pdf`,
       utilisateurId: 'usr-tres',
@@ -374,7 +374,7 @@ export function construireBaseDemo(): EtatBase {
     },
     {
       id: 'op-ann-1', type: 'sortie', date: j(-16), montant: 95_000, compteId: 'cpt-caisse',
-      categorie: 'Fournitures & consommables', motif: 'Saisie en double — achat étiquettes',
+      categorie: 'Fournitures & consommables', motif: 'Saisie en double - achat étiquettes',
       utilisateurId: 'usr-tres', statut: 'annulee', origine: 'manuel', source: 'manuel',
       annulation: { date: `${j(-16)}T14:20:00Z`, auteurId: 'usr-dir', motif: 'Doublon détecté lors du contrôle journalier' },
       historique: [{ date: `${j(-16)}T09:00:00Z`, auteurId: 'usr-tres', action: 'Création' }, { date: `${j(-16)}T14:20:00Z`, auteurId: 'usr-dir', action: 'Annulation tracée' }],
@@ -446,10 +446,10 @@ export function construireBaseDemo(): EtatBase {
 
   // 7. Tâches d'inventaire : 15 tâches (passées, aujourd'hui, à venir ; certaines clôturées, 2 en retard)
   const tacheSpecs: [string, number, string, string, number[], number[], 'fait' | 'en_cours' | 'a_faire', boolean][] = [
-    ['Contrôle Rayon A — Antalgiques', -4, '08:00', '10:00', [0, 1], [3], 'fait', true],
-    ['Contrôle Rayon B — Anti-infectieux', -3, '08:30', '10:30', [3, 4], [4], 'fait', true],
+    ['Contrôle Rayon A - Antalgiques', -4, '08:00', '10:00', [0, 1], [3], 'fait', true],
+    ['Contrôle Rayon B - Anti-infectieux', -3, '08:30', '10:30', [3, 4], [4], 'fait', true],
     ['Inventaire Chaîne du froid', -3, '14:00', '15:30', [12, 13], [5], 'fait', true],
-    ['Contrôle Rayon C — Pédiatrie', -2, '08:00', '10:00', [5, 6], [8], 'fait', true],
+    ['Contrôle Rayon C - Pédiatrie', -2, '08:00', '10:00', [5, 6], [8], 'fait', true],
     ['Contrôle Dermocosmétique (retard)', -2, '15:00', '17:00', [7, 8], [10], 'en_cours', false],
     ['Contrôle Réserve R1 étagère 1-2', -1, '09:00', '12:00', [14, 15], [6], 'fait', true],
     ['Contrôle Hygiène et bébé (retard)', -1, '14:00', '16:30', [9, 10], [3], 'a_faire', false],
@@ -457,8 +457,8 @@ export function construireBaseDemo(): EtatBase {
     ['Contrôle Antalgiques étagère 3', 0, '08:30', '10:30', [2], [4], 'en_cours', false],
     ['Contrôle Réserve R2 grands volumes', 0, '14:30', '17:00', [17, 18], [6], 'a_faire', false],
     ['Vérification zone Quarantaine', 0, '16:00', '17:30', [19], [1], 'a_faire', false],
-    ['Contrôle Rayon A — suivi hebdo', 1, '08:00', '10:00', [0], [3], 'a_faire', false],
-    ['Contrôle Rayon B — suivi hebdo', 1, '10:30', '12:30', [3], [4], 'a_faire', false],
+    ['Contrôle Rayon A - suivi hebdo', 1, '08:00', '10:00', [0], [3], 'a_faire', false],
+    ['Contrôle Rayon B - suivi hebdo', 1, '10:30', '12:30', [3], [4], 'a_faire', false],
     ['Contrôle Dermocosmétique étagère 2', 2, '08:30', '10:30', [8], [10], 'a_faire', false],
     ['Inventaire complet Réserve R1', 3, '08:00', '12:00', [14, 15, 16], [6, 1], 'a_faire', false],
   ];
@@ -494,7 +494,7 @@ export function construireBaseDemo(): EtatBase {
     },
     {
       id: 'rap-2', type: 'ras', tacheId: 'inv-1', emplacementId: emplacements[1].id,
-      observation: 'R.A.S — Emplacement vérifié intégralement, aucune anomalie.',
+      observation: 'R.A.S - Emplacement vérifié intégralement, aucune anomalie.',
       date: j(-4), auteurId: 'usr-asst', creeLe: `${j(-4)}T10:25:00Z`, statut: 'valide',
       decisions: [{ date: `${j(-4)}T18:10:00Z`, auteurId: 'usr-stock', statut: 'valide' }],
     },
@@ -508,13 +508,13 @@ export function construireBaseDemo(): EtatBase {
     },
     {
       id: 'rap-4', type: 'ras', tacheId: 'inv-3', emplacementId: emplacements[12].id,
-      observation: 'R.A.S — Température conforme (+4 °C) et quantités exactes.',
+      observation: 'R.A.S - Température conforme (+4 °C) et quantités exactes.',
       date: j(-3), auteurId: 'usr-stock', creeLe: `${j(-3)}T15:40:00Z`, statut: 'valide',
       decisions: [{ date: `${j(-3)}T18:00:00Z`, auteurId: 'usr-stock', statut: 'valide' }],
     },
     {
       id: 'rap-5', type: 'ras', tacheId: 'inv-3', emplacementId: emplacements[13].id,
-      observation: 'R.A.S — Étagère 2 conforme.',
+      observation: 'R.A.S - Étagère 2 conforme.',
       date: j(-3), auteurId: 'usr-stock', creeLe: `${j(-3)}T15:45:00Z`, statut: 'valide',
       decisions: [{ date: `${j(-3)}T18:00:00Z`, auteurId: 'usr-stock', statut: 'valide' }],
     },
@@ -542,8 +542,8 @@ export function construireBaseDemo(): EtatBase {
       statut: 'erreur', volume: 0, doublonsIgnores: 0,
       message: 'Délai d\'attente dépassé lors de l\'appel à l\'API Mediciel (timeout 30s). Journée manquante.', tentatives: 2, declenchePar: 'automatique',
       historique: [
-        { date: `${j(-4)}T22:15:00Z`, auteurId: 'systeme', action: 'Tentative 1 — échec timeout' },
-        { date: `${j(-4)}T22:20:00Z`, auteurId: 'systeme', action: 'Tentative 2 — échec timeout' },
+        { date: `${j(-4)}T22:15:00Z`, auteurId: 'systeme', action: 'Tentative 1 - échec timeout' },
+        { date: `${j(-4)}T22:20:00Z`, auteurId: 'systeme', action: 'Tentative 2 - échec timeout' },
       ],
     },
     {
@@ -564,14 +564,14 @@ export function construireBaseDemo(): EtatBase {
       id: 'imp-5', table: 'STOCKPRODUIT', libelle: 'Niveaux de stock par emplacement',
       periodeDebut: j(0), periodeFin: j(0), dateExecution: `${j(0)}T07:45:00Z`,
       statut: 'erreur', volume: 0, doublonsIgnores: 0,
-      message: 'HTTP 500 — Erreur serveur Mediciel sur le filtre DATEMAJ. Relance requise.', tentatives: 1, declenchePar: 'automatique',
+      message: 'HTTP 500 - Erreur serveur Mediciel sur le filtre DATEMAJ. Relance requise.', tentatives: 1, declenchePar: 'automatique',
       historique: [{ date: `${j(0)}T07:45:00Z`, auteurId: 'systeme', action: 'Échec HTTP 500' }],
     },
     {
       id: 'imp-6', table: 'OPERATEUR', libelle: 'Liste des employés (opérateurs)',
       periodeDebut: j(-7), periodeFin: j(0), dateExecution: `${j(0)}T06:35:00Z`,
       statut: 'a_verifier', volume: employes.length, doublonsIgnores: 0,
-      message: '1 employé passé inactif (EMP-010) — vérifier les affectations d\'inventaires.', tentatives: 1, declenchePar: 'automatique',
+      message: '1 employé passé inactif (EMP-010) - vérifier les affectations d\'inventaires.', tentatives: 1, declenchePar: 'automatique',
       historique: [{ date: `${j(0)}T06:35:00Z`, auteurId: 'systeme', action: 'Import terminé avec avertissement' }],
     },
   ];
@@ -584,7 +584,7 @@ export function construireBaseDemo(): EtatBase {
 
   const parametres: ParametresApp = {
     nomStructure: 'PHARMACIE DE LA LAGUNE',
-    adresseStructure: 'Cocody Riviera Palmeraie, Abidjan — Côte d\'Ivoire',
+    adresseStructure: 'Cocody Riviera Palmeraie, Abidjan - Côte d\'Ivoire',
     seuilSurveillerJours: 90,
     seuilUrgentJours: 30,
     tauxTva: 18,

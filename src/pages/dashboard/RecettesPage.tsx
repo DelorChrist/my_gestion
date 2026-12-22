@@ -41,7 +41,7 @@ export function RecettesPage() {
       titre: 'Référence source',
       rendu: (r) => (
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs">{r.sourceRef ?? '—'}</span>
+          <span className="font-mono text-xs">{r.sourceRef ?? '-'}</span>
           <SourceBadge source={r.source} />
         </div>
       ),
@@ -117,7 +117,7 @@ export function RecettesPage() {
       <Modal
         ouvert={!!cible}
         onFermer={() => setCible(null)}
-        titre={`Contrôle manuel — ${cible ? formatDate(cible.date) : ''}`}
+        titre={`Contrôle manuel - ${cible ? formatDate(cible.date) : ''}`}
         sousTitre="La valeur d'origine importée reste intacte ; la correction est ajoutée à l'historique."
       >
         {cible && (

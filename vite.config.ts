@@ -13,7 +13,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo.png', 'favicon.png'],
       manifest: {
-        name: 'MY GESTION — Trésorerie, stocks et contrôle',
+        name: 'MY GESTION | Trésorerie, stocks et contrôle',
         short_name: 'MY GESTION',
         description: 'Plateforme de gestion de trésorerie, de stocks et de contrôle opérationnel.',
         lang: 'fr',

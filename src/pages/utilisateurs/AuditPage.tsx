@@ -13,7 +13,7 @@ export function AuditPage() {
     { cle: 'user', titre: 'Utilisateur', rendu: (a) => <strong>{nomUser(a.utilisateurId)}</strong> },
     { cle: 'mod', titre: 'Module', rendu: (a) => <Badge ton="primary">{a.module}</Badge> },
     { cle: 'act', titre: 'Action', rendu: (a) => a.action },
-    { cle: 'cible', titre: 'Cible / Détail', rendu: (a) => <span className="text-xs text-ink-soft">{a.cible}{a.detail ? ` — ${a.detail}` : ''}</span> },
+    { cle: 'cible', titre: 'Cible / Détail', rendu: (a) => <span className="text-xs text-ink-soft">{a.cible}{a.detail ? ` - ${a.detail}` : ''}</span> },
   ];
 
   return (

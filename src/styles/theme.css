@@ -1,5 +1,5 @@
 /* =====================================================================
-   CHARTE GRAPHIQUE MY GESTION — point unique de configuration.
+   CHARTE GRAPHIQUE MY GESTION - point unique de configuration.
    Les couleurs sont exprimées en canaux RGB (sans virgule) pour
    permettre les opacités Tailwind : rgb(var(--c-primary) / 0.5).
    ===================================================================== */
@@ -16,7 +16,7 @@
   --c-brand-teal: 14 154 167;     /* #0E9AA7 */
   --c-brand-orange: 243 156 26;   /* #F39C1A */
 
-  --c-bg: 255 255 255;            /* #FFFFFF — fond tout blanc */
+  --c-bg: 255 255 255;            /* #FFFFFF - fond tout blanc */
   --c-surface: 255 255 255;       /* #FFFFFF */
   --c-surface-muted: 248 250 252; /* #F8FAFC */
   --c-text: 15 23 42;             /* #0F172A */

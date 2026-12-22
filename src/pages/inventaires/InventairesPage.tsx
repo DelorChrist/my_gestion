@@ -303,7 +303,7 @@ export function InventairesPage() {
         <form onSubmit={soumettre} className="space-y-3.5">
           <div>
             <label className="field-label">Intitulé de la tâche *</label>
-            <input type="text" required value={libelle} onChange={(e) => setLibelle(e.target.value)} className="input" placeholder="Ex. Contrôle Rayon A — Antalgiques" />
+            <input type="text" required value={libelle} onChange={(e) => setLibelle(e.target.value)} className="input" placeholder="Ex. Contrôle Rayon A - Antalgiques" />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -343,7 +343,7 @@ export function InventairesPage() {
                 {emplacements.map((e) => (
                   <label key={e.id} className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={empIds.includes(e.id)} onChange={() => toggleArr(empIds, e.id, setEmpIds)} />
-                    <span>{e.code} — {e.rayon}</span>
+                    <span>{e.code} - {e.rayon}</span>
                   </label>
                 ))}
               </div>

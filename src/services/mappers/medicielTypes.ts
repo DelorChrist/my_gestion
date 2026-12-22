@@ -1,6 +1,6 @@
 /**
  * Forme BRUTE des lignes renvoyées par l'API Mediciel.
- * ⚠️ Noms de colonnes = HYPOTHÈSES — À CONFIRMER avec la vraie API
+ * ⚠️ Noms de colonnes = HYPOTHÈSES - À CONFIRMER avec la vraie API
  * (voir src/mocks/mediciel/COLONNES_A_CONFIRMER.md).
  */
 

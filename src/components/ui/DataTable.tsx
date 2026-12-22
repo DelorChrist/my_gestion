@@ -149,7 +149,7 @@ export function DataTable<T>({
       {filtrees.length > parPage && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
           <span>
-            {filtrees.length} résultat{filtrees.length > 1 ? 's' : ''} — page {pageActuelle} / {totalPages}
+            {filtrees.length} résultat{filtrees.length > 1 ? 's' : ''} - page {pageActuelle} / {totalPages}
           </span>
           <div className="flex items-center gap-1.5">
             <button

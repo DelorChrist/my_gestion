@@ -29,7 +29,7 @@ export function EmplacementsPage() {
             zone,
             rayon,
             etagere,
-            libelle: `${rayon} — étagère ${etagere}`,
+            libelle: `${rayon} - étagère ${etagere}`,
             actif: true,
           },
           uid,

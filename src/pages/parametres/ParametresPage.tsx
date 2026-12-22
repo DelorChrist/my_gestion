@@ -103,8 +103,8 @@ export function ParametresPage() {
               onChange={(e) => setForm({ ...form, methodeChargesFournisseurs: e.target.value as MethodeChargesFournisseurs })}
               className="input"
             >
-              <option value="decaissement">Décaissement (règlements uniquement — évite le double comptage)</option>
-              <option value="engagement">Engagement (factures uniquement — évite le double comptage)</option>
+              <option value="decaissement">Décaissement (règlements uniquement - évite le double comptage)</option>
+              <option value="engagement">Engagement (factures uniquement - évite le double comptage)</option>
             </select>
           </div>
 

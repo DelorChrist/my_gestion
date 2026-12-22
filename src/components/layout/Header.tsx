@@ -39,7 +39,7 @@ export function Header() {
           {utilisateur && (
             <div
               className="flex items-center gap-2 rounded-full border border-line bg-surface-muted px-2.5 py-1.5 text-xs shadow-soft"
-              title={`${utilisateur.nom} — ${libelleRole(utilisateur.role)}`}
+              title={`${utilisateur.nom} - ${libelleRole(utilisateur.role)}`}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <User className="h-3.5 w-3.5" />

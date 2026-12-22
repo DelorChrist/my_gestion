@@ -251,7 +251,7 @@ export function FournisseursPage() {
       <Modal
         ouvert={!!facRegler}
         onFermer={() => setFacRegler(null)}
-        titre={`Règlement — ${facRegler?.reference ?? ''}`}
+        titre={`Règlement - ${facRegler?.reference ?? ''}`}
         sousTitre={facRegler ? `${nomFourn(facRegler.fournisseurId)} • Paiement partiel autorisé` : undefined}
       >
         {facRegler && (
@@ -297,7 +297,7 @@ export function FournisseursPage() {
       <Modal
         ouvert={!!facHist}
         onFermer={() => setFacHist(null)}
-        titre={`Historique des règlements — ${facHist?.reference ?? ''}`}
+        titre={`Historique des règlements - ${facHist?.reference ?? ''}`}
       >
         {facHist && (
           <div className="space-y-2.5 text-xs">
@@ -308,7 +308,7 @@ export function FournisseursPage() {
                 <div key={r.id} className="flex items-center justify-between rounded-ctl border border-line bg-surface-muted p-3">
                   <div>
                     <div className="font-semibold text-ink">
-                      {formatDate(r.date)} — {nomCompte(r.compteId)}
+                      {formatDate(r.date)} - {nomCompte(r.compteId)}
                     </div>
                     {r.observation && <div className="text-ink-soft">{r.observation}</div>}
                     {r.justificatif && (

@@ -256,7 +256,7 @@ export function ChequesPage() {
                         setRemIds((prev) => (e.target.checked ? [...prev, c.id] : prev.filter((x) => x !== c.id)))
                       }
                     />
-                    <span>{c.numero} — {c.tiers}</span>
+                    <span>{c.numero} - {c.tiers}</span>
                   </span>
                   <strong className="num">{formatFCFA(c.montant)}</strong>
                 </label>

@@ -60,7 +60,7 @@ export function UtilisateursPage() {
   const colonnes: Colonne<Utilisateur>[] = [
     { cle: 'nom', titre: 'Nom & Identifiant', rendu: (u) => <div><strong>{u.nom}</strong><div className="font-mono text-[11px] text-ink-soft">@{u.login}</div></div> },
     { cle: 'role', titre: 'Rôle', rendu: (u) => <Badge ton="primary">{libelleRole(u.role)}</Badge> },
-    { cle: 'email', titre: 'Contact', rendu: (u) => <span className="text-xs text-ink-soft">{u.email || '—'}</span> },
+    { cle: 'email', titre: 'Contact', rendu: (u) => <span className="text-xs text-ink-soft">{u.email || '-'}</span> },
     { cle: 'cree', titre: 'Créé le', rendu: (u) => formatDate(u.creeLe) },
     { cle: 'statut', titre: 'Statut', rendu: (u) => <Badge ton={u.actif ? 'success' : 'neutral'}>{u.actif ? 'Actif' : 'Désactivé'}</Badge> },
     {

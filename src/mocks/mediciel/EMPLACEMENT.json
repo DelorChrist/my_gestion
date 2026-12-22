@@ -1,5 +1,5 @@
 {
-  "_commentaire": "Fixture simulée — format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
+  "_commentaire": "Fixture simulée - format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
   "success": true,
   "table": "EMPLACEMENT",
   "count": 20,
@@ -7,7 +7,7 @@
     {
       "IDEMPLACEMENT": "201",
       "CODEEMPLACEMENT": "OFF-A1",
-      "LIBELLE": "A - Antalgiques — étagère 1",
+      "LIBELLE": "A - Antalgiques - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "A - Antalgiques",
@@ -17,7 +17,7 @@
     {
       "IDEMPLACEMENT": "202",
       "CODEEMPLACEMENT": "OFF-A2",
-      "LIBELLE": "A - Antalgiques — étagère 2",
+      "LIBELLE": "A - Antalgiques - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "A - Antalgiques",
@@ -27,7 +27,7 @@
     {
       "IDEMPLACEMENT": "203",
       "CODEEMPLACEMENT": "OFF-A3",
-      "LIBELLE": "A - Antalgiques — étagère 3",
+      "LIBELLE": "A - Antalgiques - étagère 3",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "A - Antalgiques",
@@ -37,7 +37,7 @@
     {
       "IDEMPLACEMENT": "204",
       "CODEEMPLACEMENT": "OFF-B1",
-      "LIBELLE": "B - Anti-infectieux — étagère 1",
+      "LIBELLE": "B - Anti-infectieux - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "B - Anti-infectieux",
@@ -47,7 +47,7 @@
     {
       "IDEMPLACEMENT": "205",
       "CODEEMPLACEMENT": "OFF-B2",
-      "LIBELLE": "B - Anti-infectieux — étagère 2",
+      "LIBELLE": "B - Anti-infectieux - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "B - Anti-infectieux",
@@ -57,7 +57,7 @@
     {
       "IDEMPLACEMENT": "206",
       "CODEEMPLACEMENT": "OFF-C1",
-      "LIBELLE": "C - Sirops et pédiatrie — étagère 1",
+      "LIBELLE": "C - Sirops et pédiatrie - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "C - Sirops et pédiatrie",
@@ -67,7 +67,7 @@
     {
       "IDEMPLACEMENT": "207",
       "CODEEMPLACEMENT": "OFF-C2",
-      "LIBELLE": "C - Sirops et pédiatrie — étagère 2",
+      "LIBELLE": "C - Sirops et pédiatrie - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Comptoir",
       "RAYON": "C - Sirops et pédiatrie",
@@ -77,7 +77,7 @@
     {
       "IDEMPLACEMENT": "208",
       "CODEEMPLACEMENT": "OFF-D1",
-      "LIBELLE": "D - Dermocosmétique — étagère 1",
+      "LIBELLE": "D - Dermocosmétique - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Libre-service",
       "RAYON": "D - Dermocosmétique",
@@ -87,7 +87,7 @@
     {
       "IDEMPLACEMENT": "209",
       "CODEEMPLACEMENT": "OFF-D2",
-      "LIBELLE": "D - Dermocosmétique — étagère 2",
+      "LIBELLE": "D - Dermocosmétique - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Libre-service",
       "RAYON": "D - Dermocosmétique",
@@ -97,7 +97,7 @@
     {
       "IDEMPLACEMENT": "210",
       "CODEEMPLACEMENT": "OFF-E1",
-      "LIBELLE": "E - Hygiène et bébé — étagère 1",
+      "LIBELLE": "E - Hygiène et bébé - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Libre-service",
       "RAYON": "E - Hygiène et bébé",
@@ -107,7 +107,7 @@
     {
       "IDEMPLACEMENT": "211",
       "CODEEMPLACEMENT": "OFF-E2",
-      "LIBELLE": "E - Hygiène et bébé — étagère 2",
+      "LIBELLE": "E - Hygiène et bébé - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Libre-service",
       "RAYON": "E - Hygiène et bébé",
@@ -117,7 +117,7 @@
     {
       "IDEMPLACEMENT": "212",
       "CODEEMPLACEMENT": "OFF-F1",
-      "LIBELLE": "F - Parapharmacie — étagère 1",
+      "LIBELLE": "F - Parapharmacie - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Libre-service",
       "RAYON": "F - Parapharmacie",
@@ -127,7 +127,7 @@
     {
       "IDEMPLACEMENT": "213",
       "CODEEMPLACEMENT": "OFF-Réfrigérateur1",
-      "LIBELLE": "Réfrigérateur — étagère 1",
+      "LIBELLE": "Réfrigérateur - étagère 1",
       "SITE": "Officine principale",
       "ZONE": "Froid",
       "RAYON": "Réfrigérateur",
@@ -137,7 +137,7 @@
     {
       "IDEMPLACEMENT": "214",
       "CODEEMPLACEMENT": "OFF-Réfrigérateur2",
-      "LIBELLE": "Réfrigérateur — étagère 2",
+      "LIBELLE": "Réfrigérateur - étagère 2",
       "SITE": "Officine principale",
       "ZONE": "Froid",
       "RAYON": "Réfrigérateur",
@@ -147,7 +147,7 @@
     {
       "IDEMPLACEMENT": "215",
       "CODEEMPLACEMENT": "RES-R11",
-      "LIBELLE": "R1 - Réserve générale — étagère 1",
+      "LIBELLE": "R1 - Réserve générale - étagère 1",
       "SITE": "Magasin de réserve",
       "ZONE": "Stock",
       "RAYON": "R1 - Réserve générale",
@@ -157,7 +157,7 @@
     {
       "IDEMPLACEMENT": "216",
       "CODEEMPLACEMENT": "RES-R12",
-      "LIBELLE": "R1 - Réserve générale — étagère 2",
+      "LIBELLE": "R1 - Réserve générale - étagère 2",
       "SITE": "Magasin de réserve",
       "ZONE": "Stock",
       "RAYON": "R1 - Réserve générale",
@@ -167,7 +167,7 @@
     {
       "IDEMPLACEMENT": "217",
       "CODEEMPLACEMENT": "RES-R13",
-      "LIBELLE": "R1 - Réserve générale — étagère 3",
+      "LIBELLE": "R1 - Réserve générale - étagère 3",
       "SITE": "Magasin de réserve",
       "ZONE": "Stock",
       "RAYON": "R1 - Réserve générale",
@@ -177,7 +177,7 @@
     {
       "IDEMPLACEMENT": "218",
       "CODEEMPLACEMENT": "RES-R21",
-      "LIBELLE": "R2 - Réserve grands volumes — étagère 1",
+      "LIBELLE": "R2 - Réserve grands volumes - étagère 1",
       "SITE": "Magasin de réserve",
       "ZONE": "Stock",
       "RAYON": "R2 - Réserve grands volumes",
@@ -187,7 +187,7 @@
     {
       "IDEMPLACEMENT": "219",
       "CODEEMPLACEMENT": "RES-R22",
-      "LIBELLE": "R2 - Réserve grands volumes — étagère 2",
+      "LIBELLE": "R2 - Réserve grands volumes - étagère 2",
       "SITE": "Magasin de réserve",
       "ZONE": "Stock",
       "RAYON": "R2 - Réserve grands volumes",
@@ -197,7 +197,7 @@
     {
       "IDEMPLACEMENT": "220",
       "CODEEMPLACEMENT": "RES-Q1",
-      "LIBELLE": "Q - Retours et périmés — étagère 1",
+      "LIBELLE": "Q - Retours et périmés - étagère 1",
       "SITE": "Magasin de réserve",
       "ZONE": "Quarantaine",
       "RAYON": "Q - Retours et périmés",

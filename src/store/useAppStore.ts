@@ -1,5 +1,5 @@
 /**
- * STORE ZUSTAND GLOBAL — état de session, thème, notifications, et données métier
+ * STORE ZUSTAND GLOBAL - état de session, thème, notifications, et données métier
  * chargées via l'interface DataSource (jamais depuis les mocks directement).
  */
 import { create } from 'zustand';

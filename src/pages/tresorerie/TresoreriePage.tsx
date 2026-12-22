@@ -19,37 +19,33 @@ export function TresoreriePage() {
   const [inclureRecettes, setInclureRecettes] = useState(true);
 
   const [modOp, setModOp] = useState(false);
-  const [modTrf, setModTrf] = useState(false);
   const [opAnnuler, setOpAnnuler] = useState<OperationTresorerie | null>(null);
   const [motifAnnul, setMotifAnnul] = useState('');
 
-  // Formulaire opération
-  const [opType, setOpType] = useState<'entree' | 'sortie'>('sortie');
+  // Formulaire unifié : Compte source obligatoire + Compte destination optionnel
+  // (destination vide = Dépense automatique ; destination renseignée = Transfert interne)
   const [opDate, setOpDate] = useState(aujourdhui());
   const [opMontant, setOpMontant] = useState('');
-  const [opCompte, setOpCompte] = useState(comptes[0]?.id ?? '');
-  const [opCat, setOpCat] = useState(categories[0]?.libelle ?? 'Fonctionnement général');
+  const [opSource, setOpSource] = useState(comptes[0]?.id ?? '');
+  const [opDest, setOpDest] = useState('');
+  const [opCatId, setOpCatId] = useState(categories[0]?.id ?? '');
   const [opMotif, setOpMotif] = useState('');
   const [opRef, setOpRef] = useState('');
   const [opJustif, setOpJustif] = useState('');
-
-  // Formulaire transfert
-  const [trDate, setTrDate] = useState(aujourdhui());
-  const [trSource, setTrSource] = useState(comptes[0]?.id ?? '');
-  const [trDest, setTrDest] = useState(comptes[1]?.id ?? '');
-  const [trMontant, setTrMontant] = useState('');
-  const [trMotif, setTrMotif] = useState('');
-  const [trRef, setTrRef] = useState('');
-  const [trDerog, setTrDerog] = useState('');
+  const [opDerog, setOpDerog] = useState('');
 
   const situations = useMemo(
     () => situationsComptes(comptes, operations, recettes),
     [comptes, operations, recettes],
   );
-  const soldeSource = situations.find((s) => s.compte.id === trSource)?.solde ?? 0;
-  const depassement = Number(trMontant) > soldeSource;
 
-  const nomCompte = (id?: string) => comptes.find((c) => c.id === id)?.nom ?? '—';
+  const estTransfert = Boolean(opDest);
+  const sourceIdEffectif = opSource || comptes[0]?.id || '';
+  const soldeSource = situations.find((s) => s.compte.id === sourceIdEffectif)?.solde ?? 0;
+  const depassement = estTransfert && Number(opMontant) > soldeSource;
+  const memeCompte = estTransfert && opDest === sourceIdEffectif;
+
+  const nomCompte = (id?: string) => comptes.find((c) => c.id === id)?.nom ?? '-';
   const nomUser = (id: string) => (id === 'systeme' ? 'Mediciel (auto)' : utilisateurs.find((u) => u.id === id)?.nom ?? id);
 
   const journal = useMemo(() => {
@@ -64,58 +60,59 @@ export function TresoreriePage() {
   const peutValider = peut('tresorerie', 'valider');
   const peutSupprimer = peut('tresorerie', 'supprimer');
 
-  const soumettreOp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = await executer(
-      (uid) =>
-        dataSource.creerOperation(
-          {
-            type: opType,
-            date: opDate,
-            montant: Number(opMontant),
-            compteId: opCompte || comptes[0]?.id || '',
-            categorie: opCat,
-            motif: opMotif,
-            referencePiece: opRef,
-            justificatif: opJustif || undefined,
-          },
-          uid,
-        ),
-      'Opération enregistrée dans le journal.',
-    );
-    if (ok) {
-      setModOp(false);
-      setOpMontant('');
-      setOpMotif('');
-      setOpRef('');
-      setOpJustif('');
-    }
+  const ouvrirModal = (avecTransfert: boolean) => {
+    const src = comptes[0]?.id ?? '';
+    setOpDate(aujourdhui());
+    setOpMontant('');
+    setOpSource(src);
+    setOpDest(avecTransfert ? comptes.find((c) => c.id !== src)?.id ?? '' : '');
+    setOpCatId(categories.find((c) => c.actif)?.id ?? categories[0]?.id ?? '');
+    setOpMotif('');
+    setOpRef('');
+    setOpJustif('');
+    setOpDerog('');
+    setModOp(true);
   };
 
-  const soumettreTransfert = async (e: React.FormEvent) => {
+  const soumettreOp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await executer(
-      (uid) =>
-        dataSource.creerTransfert(
-          {
-            date: trDate,
-            montant: Number(trMontant),
-            compteSourceId: trSource,
-            compteDestinationId: trDest,
-            motif: trMotif,
-            referencePiece: trRef,
-            derogation: depassement ? trDerog : undefined,
-          },
-          uid,
-        ),
-      'Transfert effectué (non compté dans les charges).',
-    );
-    if (ok) {
-      setModTrf(false);
-      setTrMontant('');
-      setTrMotif('');
-      setTrRef('');
-      setTrDerog('');
+    if (!sourceIdEffectif) return;
+
+    if (estTransfert) {
+      const ok = await executer(
+        (uid) =>
+          dataSource.creerTransfert(
+            {
+              date: opDate,
+              montant: Number(opMontant),
+              compteSourceId: sourceIdEffectif,
+              compteDestinationId: opDest,
+              motif: opMotif,
+              referencePiece: opRef || undefined,
+              derogation: depassement ? opDerog : undefined,
+            },
+            uid,
+          ),
+        'Transfert entre comptes enregistré (non compté en charge).',
+      );
+      if (ok) setModOp(false);
+    } else {
+      const ok = await executer(
+        (uid) =>
+          dataSource.creerDepense(
+            {
+              date: opDate,
+              montant: Number(opMontant),
+              categorieId: opCatId || categories[0]?.id || '',
+              motif: opMotif,
+              compteId: sourceIdEffectif,
+              justificatif: opJustif || undefined,
+            },
+            uid,
+          ),
+        'Dépense enregistrée automatiquement (journal & dépenses mis à jour).',
+      );
+      if (ok) setModOp(false);
     }
   };
 
@@ -155,11 +152,11 @@ export function TresoreriePage() {
     },
     {
       cle: 'compte',
-      titre: 'Compte',
+      titre: 'Source → Destination',
       rendu: (o) =>
         o.type === 'transfert' ? (
           <span className="text-xs font-medium">
-            {nomCompte(o.compteId)} <span className="text-primary">→</span> {nomCompte(o.compteDestinationId)}
+            {nomCompte(o.compteId)} <span className="text-primary font-bold">→</span> {nomCompte(o.compteDestinationId)}
           </span>
         ) : (
           <span className="text-xs font-medium">{nomCompte(o.compteId)}</span>
@@ -253,15 +250,15 @@ export function TresoreriePage() {
         <div>
           <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">Opérations de trésorerie</h1>
           <p className="text-xs text-ink-soft">
-            Journal chronologique des entrées/sorties, validation et transferts inter-comptes (jamais comptés en charge).
+            Compte source obligatoire. Sans compte destination, l&apos;opération devient automatiquement une dépense ; avec un compte destination, c&apos;est un transfert interne.
           </p>
         </div>
         {peutCreer && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setModTrf(true)} className="btn-secondary">
-              <ArrowLeftRight className="h-4 w-4 text-primary" /> Transfert entre comptes
+            <button type="button" onClick={() => ouvrirModal(true)} className="btn-secondary">
+              <ArrowLeftRight className="h-4 w-4 text-primary" /> Transfert
             </button>
-            <button type="button" onClick={() => setModOp(true)} className="btn-primary">
+            <button type="button" onClick={() => ouvrirModal(false)} className="btn-primary">
               <Plus className="h-4 w-4" /> Nouvelle opération
             </button>
           </div>
@@ -334,90 +331,39 @@ export function TresoreriePage() {
         />
       </div>
 
-      {/* Modal Nouvelle opération */}
+      {/* Modal unifiée : Compte source obligatoire + Compte destination optionnel */}
       <Modal
         ouvert={modOp}
         onFermer={() => setModOp(false)}
         titre="Nouvelle opération de trésorerie"
-        sousTitre={`Au-delà de ${formatFCFA(parametres.seuilValidation)}, une sortie passe en attente de validation.`}
+        sousTitre={
+          estTransfert
+            ? 'Transfert interne entre deux comptes (non compté dans les charges).'
+            : `Sans compte destination, cette opération sera enregistrée automatiquement comme une dépense (validation requise > ${formatFCFA(parametres.seuilValidation)}).`
+        }
       >
         <form onSubmit={soumettreOp} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="field-label">Type d&apos;opération *</label>
-              <select value={opType} onChange={(e) => setOpType(e.target.value as 'entree' | 'sortie')} className="input">
-                <option value="sortie">Sortie d&apos;argent</option>
-                <option value="entree">Entrée d&apos;argent</option>
-              </select>
-            </div>
-            <div>
-              <label className="field-label">Date *</label>
-              <input type="date" required value={opDate} onChange={(e) => setOpDate(e.target.value)} className="input" />
-            </div>
-            <div>
-              <label className="field-label">Montant (FCFA) *</label>
-              <input type="number" required min={1} value={opMontant} onChange={(e) => setOpMontant(e.target.value)} className="input" placeholder="Ex. 75000" />
-            </div>
-            <div>
-              <label className="field-label">Compte concerné *</label>
-              <select value={opCompte} onChange={(e) => setOpCompte(e.target.value)} className="input">
-                {comptes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Indicateur automatique du type d'opération */}
+          <div className="flex items-center justify-between rounded-ctl border border-line bg-surface-muted px-3 py-2 text-xs">
+            <span className="font-medium text-ink-soft">Nature détectée automatiquement :</span>
+            {estTransfert ? (
+              <Badge ton="primary">
+                <ArrowLeftRight className="h-3 w-3" /> Transfert interne
+              </Badge>
+            ) : (
+              <Badge ton="warning">Dépense / sortie</Badge>
+            )}
           </div>
-          <div>
-            <label className="field-label">Catégorie *</label>
-            <select value={opCat} onChange={(e) => setOpCat(e.target.value)} className="input">
-              {categories.map((c) => (
-                <option key={c.id} value={c.libelle}>
-                  {c.libelle}
-                </option>
-              ))}
-              <option value="Ristourne fournisseur">Ristourne fournisseur</option>
-              <option value="Apport / régularisation">Apport / régularisation</option>
-            </select>
-          </div>
-          <div>
-            <label className="field-label">Libellé / motif explicite *</label>
-            <input type="text" required value={opMotif} onChange={(e) => setOpMotif(e.target.value)} className="input" placeholder="Motif détaillé de l'opération" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="field-label">Référence pièce</label>
-              <input type="text" value={opRef} onChange={(e) => setOpRef(e.target.value)} className="input" placeholder="Ex. FAC-042" />
-            </div>
-            <div>
-              <label className="field-label">Justificatif (nom de fichier)</label>
-              <input type="text" value={opJustif} onChange={(e) => setOpJustif(e.target.value)} className="input" placeholder="recu_042.pdf" />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModOp(false)} className="btn-secondary">
-              Annuler
-            </button>
-            <button type="submit" className="btn-primary">
-              Enregistrer
-            </button>
-          </div>
-        </form>
-      </Modal>
 
-      {/* Modal Transfert */}
-      <Modal
-        ouvert={modTrf}
-        onFermer={() => setModTrf(false)}
-        titre="Transfert / ravitaillement entre comptes"
-        sousTitre="Modifie les soldes des deux comptes sans être compté comme une charge."
-      >
-        <form onSubmit={soumettreTransfert} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="field-label">Compte source *</label>
-              <select value={trSource} onChange={(e) => setTrSource(e.target.value)} className="input">
+              <select
+                required
+                value={sourceIdEffectif}
+                onChange={(e) => setOpSource(e.target.value)}
+                className="input"
+              >
                 {comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom}
@@ -428,27 +374,48 @@ export function TresoreriePage() {
                 Solde disponible : <strong className="num text-ink">{formatFCFA(soldeSource)}</strong>
               </p>
             </div>
+
             <div>
-              <label className="field-label">Compte destination *</label>
-              <select value={trDest} onChange={(e) => setTrDest(e.target.value)} className="input">
+              <label className="field-label">Compte destination (optionnel)</label>
+              <select value={opDest} onChange={(e) => setOpDest(e.target.value)} className="input">
+                <option value="">Aucune - Dépense automatique</option>
                 {comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom}
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-[11px] text-ink-faint">
+                Laissez vide pour enregistrer une dépense.
+              </p>
             </div>
+
             <div>
               <label className="field-label">Date *</label>
-              <input type="date" required value={trDate} onChange={(e) => setTrDate(e.target.value)} className="input" />
+              <input type="date" required value={opDate} onChange={(e) => setOpDate(e.target.value)} className="input" />
             </div>
+
             <div>
-              <label className="field-label">Montant transféré (FCFA) *</label>
-              <input type="number" required min={1} value={trMontant} onChange={(e) => setTrMontant(e.target.value)} className="input" />
+              <label className="field-label">Montant (FCFA) *</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={opMontant}
+                onChange={(e) => setOpMontant(e.target.value)}
+                className="input"
+                placeholder="Ex. 75000"
+              />
             </div>
           </div>
 
-          {depassement && (
+          {memeCompte && (
+            <div className="rounded-ctl border border-danger/40 bg-danger/10 p-2.5 text-xs text-danger font-medium">
+              Le compte source et le compte destination doivent être différents.
+            </div>
+          )}
+
+          {depassement && !memeCompte && (
             <div className="rounded-ctl border border-warning/40 bg-warning/10 p-3 text-xs">
               <strong className="text-amber-700 dark:text-amber-300">Solde source insuffisant :</strong>{' '}
               {parametres.autoriserDerogationSolde
@@ -458,8 +425,8 @@ export function TresoreriePage() {
                 <input
                   type="text"
                   required
-                  value={trDerog}
-                  onChange={(e) => setTrDerog(e.target.value)}
+                  value={opDerog}
+                  onChange={(e) => setOpDerog(e.target.value)}
                   placeholder="Justification de dérogation obligatoire"
                   className="input mt-2"
                 />
@@ -467,21 +434,56 @@ export function TresoreriePage() {
             </div>
           )}
 
+          {!estTransfert && (
+            <div>
+              <label className="field-label">Rubrique / catégorie de dépense *</label>
+              <select required value={opCatId} onChange={(e) => setOpCatId(e.target.value)} className="input">
+                {categories
+                  .filter((c) => c.actif)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.libelle}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+
           <div>
-            <label className="field-label">Motif *</label>
-            <input type="text" required value={trMotif} onChange={(e) => setTrMotif(e.target.value)} className="input" placeholder="Ex. Ravitaillement caisse ou versement banque" />
+            <label className="field-label">Libellé / motif explicite *</label>
+            <input
+              type="text"
+              required
+              value={opMotif}
+              onChange={(e) => setOpMotif(e.target.value)}
+              className="input"
+              placeholder={
+                estTransfert
+                  ? 'Ex. Versement caisse vers banque SGBCI'
+                  : 'Ex. Achat fournitures ou paiement facture'
+              }
+            />
           </div>
-          <div>
-            <label className="field-label">Référence pièce / bordereau</label>
-            <input type="text" value={trRef} onChange={(e) => setTrRef(e.target.value)} className="input" />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="field-label">Référence pièce / bordereau</label>
+              <input type="text" value={opRef} onChange={(e) => setOpRef(e.target.value)} className="input" placeholder="Ex. FAC-042" />
+            </div>
+            {!estTransfert && (
+              <div>
+                <label className="field-label">Justificatif (nom de fichier)</label>
+                <input type="text" value={opJustif} onChange={(e) => setOpJustif(e.target.value)} className="input" placeholder="recu_042.pdf" />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModTrf(false)} className="btn-secondary">
+            <button type="button" onClick={() => setModOp(false)} className="btn-secondary">
               Annuler
             </button>
-            <button type="submit" className="btn-primary">
-              Valider le transfert
+            <button type="submit" disabled={memeCompte} className="btn-primary">
+              {estTransfert ? 'Valider le transfert' : 'Enregistrer la dépense'}
             </button>
           </div>
         </form>
@@ -496,7 +498,7 @@ export function TresoreriePage() {
       >
         <form onSubmit={confirmerAnnulation} className="space-y-4">
           <div className="rounded-ctl border border-line bg-surface-muted p-3 text-xs">
-            <strong>{opAnnuler?.motif}</strong> — {opAnnuler ? formatFCFA(opAnnuler.montant) : ''}
+            <strong>{opAnnuler?.motif}</strong> - {opAnnuler ? formatFCFA(opAnnuler.montant) : ''}
           </div>
           <div>
             <label className="field-label">Motif d&apos;annulation obligatoire (10 caractères min.)</label>

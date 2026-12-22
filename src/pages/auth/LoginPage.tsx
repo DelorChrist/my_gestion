@@ -86,7 +86,7 @@ export function LoginPage() {
           </button>
 
           <p className="text-center text-[11px] text-ink-faint">
-            Environnement de démonstration sans backend — les données saisies sont conservées localement dans votre navigateur.
+            Environnement de démonstration sans backend - les données saisies sont conservées localement dans votre navigateur.
           </p>
         </form>
       </motion.div>

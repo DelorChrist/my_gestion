@@ -277,7 +277,7 @@
 }
 
 /* =====================================================================
-   IMPRESSION A4 — seul le document .print-area est imprimé.
+   IMPRESSION A4 - seul le document .print-area est imprimé.
    ===================================================================== */
 .print-only { display: none; }
 @media print {

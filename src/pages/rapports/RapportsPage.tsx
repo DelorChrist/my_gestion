@@ -85,7 +85,7 @@ export function RapportsPage() {
           },
           uid,
         ),
-      mod === 'ras' ? 'Emplacement déclaré « R.A.S — Contrôlé ».' : 'Rapport d\'écart enregistré.',
+      mod === 'ras' ? 'Emplacement déclaré « R.A.S - Contrôlé ».' : 'Rapport d\'écart enregistré.',
     );
     if (ok) setMod(null);
   };
@@ -109,7 +109,7 @@ export function RapportsPage() {
       titre: 'Nature',
       rendu: (r) =>
         r.type === 'ras' ? (
-          <Badge ton="success">R.A.S — Contrôlé</Badge>
+          <Badge ton="success">R.A.S - Contrôlé</Badge>
         ) : (
           <Badge ton="warning">{r.motif ? MOTIFS_ECART[r.motif] : 'Écart'}</Badge>
         ),
@@ -193,7 +193,7 @@ export function RapportsPage() {
           <ul className="mt-1.5 list-disc pl-6 text-ink">
             {sansRapport.map(({ tache, emplacementsManquants }) => (
               <li key={tache.id}>
-                <strong>{tache.libelle}</strong> ({formatDate(tache.date)}) — emplacement(s) manquant(s) :{' '}
+                <strong>{tache.libelle}</strong> ({formatDate(tache.date)}) - emplacement(s) manquant(s) :{' '}
                 {emplacementsManquants.map((id) => empMap.get(id)?.code ?? id).join(', ')}
               </li>
             ))}
@@ -233,7 +233,7 @@ export function RapportsPage() {
       <Modal
         ouvert={!!mod}
         onFermer={() => setMod(null)}
-        titre={mod === 'ras' ? 'Déclaration « R.A.S — Rien à signaler »' : 'Déclarer un écart de stock'}
+        titre={mod === 'ras' ? 'Déclaration « R.A.S - Rien à signaler »' : 'Déclarer un écart de stock'}
         sousTitre={
           mod === 'ras'
             ? 'Marque explicitement cet emplacement comme contrôlé sans anomalie.'
@@ -246,7 +246,7 @@ export function RapportsPage() {
             <div>
               <label className="field-label">Emplacement contrôlé *</label>
               <select value={emplacementId} onChange={(e) => setEmplacementId(e.target.value)} className="input" required>
-                {emplacements.map((e) => <option key={e.id} value={e.id}>{e.code} — {e.rayon}</option>)}
+                {emplacements.map((e) => <option key={e.id} value={e.id}>{e.code} - {e.rayon}</option>)}
               </select>
             </div>
             <div>

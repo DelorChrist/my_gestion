@@ -1,5 +1,5 @@
 /**
- * INTERFACE DataSource — contrat unique entre l'interface et les données.
+ * INTERFACE DataSource - contrat unique entre l'interface et les données.
  *
  * Implémentation actuelle : MockDataSource (fixtures + localStorage).
  * Implémentation future   : MedicielDataSource (backend proxy -> API Mediciel + base MY GESTION).

@@ -471,7 +471,7 @@ export class MockDataSource implements DataSource {
     });
     const dep: Depense = { id: depId, ...d, motif: d.motif.trim(), utilisateurId: userId, operationId: opId };
     this.db.depenses.unshift(dep);
-    this.auditLog(userId, 'depenses', 'Déclaration de dépense', dep.id, `${cat} — ${dep.montant} FCFA`);
+    this.auditLog(userId, 'depenses', 'Déclaration de dépense', dep.id, `${cat} - ${dep.montant} FCFA`);
     this.sauvegarder();
     return dep;
   }
@@ -507,7 +507,7 @@ export class MockDataSource implements DataSource {
     const opId = uid('op-reg');
     this.db.operations.unshift({
       id: opId, type: 'sortie', date: r.date, montant: r.montant, compteId: r.compteId,
-      categorie: 'Règlement fournisseur', motif: `Règlement ${fac.reference}${r.observation ? ' — ' + r.observation : ''}`,
+      categorie: 'Règlement fournisseur', motif: `Règlement ${fac.reference}${r.observation ? ' - ' + r.observation : ''}`,
       referencePiece: fac.reference, justificatif: r.justificatif,
       utilisateurId: userId, statut, origine: 'reglement', origineId: regId, source: 'manuel',
       validation: statut === 'validee' ? { date: now, auteurId: userId } : undefined,
@@ -740,7 +740,7 @@ export class MockDataSource implements DataSource {
     const rap: RapportEcart = {
       id: uid('rap'),
       ...r,
-      observation: r.type === 'ras' && !r.observation.trim() ? 'R.A.S — Rien à signaler. Emplacement contrôlé.' : r.observation.trim(),
+      observation: r.type === 'ras' && !r.observation.trim() ? 'R.A.S - Rien à signaler. Emplacement contrôlé.' : r.observation.trim(),
       auteurId: userId,
       creeLe: now,
       statut: 'en_attente',

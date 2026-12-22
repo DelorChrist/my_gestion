@@ -1,4 +1,4 @@
-# Fixtures Mediciel — colonnes À CONFIRMER avec la vraie API
+# Fixtures Mediciel - colonnes À CONFIRMER avec la vraie API
 
 > ⚠️ **Tous les noms de colonnes ci-dessous sont des HYPOTHÈSES.**
 > Le manuel de l'API externe Mediciel liste les tables disponibles mais pas leurs colonnes.
@@ -17,37 +17,37 @@
 Le manuel indique seulement « données renvoyées en JSON » (HTTP 200). L'enveloppe `success/table/count/data` est supposée.
 Les dates sont supposées au format `YYYY-MM-DD HH:MM:SS.000` (même format que les filtres de requête).
 
-## VERSEMENTRECETTE (= recette journalière) — À CONFIRMER
+## VERSEMENTRECETTE (= recette journalière) - À CONFIRMER
 
 | Colonne supposée | Usage | Remarque |
 |---|---|---|
 | `IDVERSEMENTRECETTE` | `sourceRef` (clé d'unicité avec la date) | |
 | `NUMEROVERSEMENT` | affichage | |
-| `DATEJOURNEE` | journée de la recette | Peut-être `DATEVERSEMENT` seulement — À CONFIRMER |
+| `DATEJOURNEE` | journée de la recette | Peut-être `DATEVERSEMENT` seulement - À CONFIRMER |
 | `DATEVERSEMENT` | horodatage du versement | |
 | `IDCAISSE`, `IDOPERATEUR` | caisse / opérateur | |
 | `MONTANTTOTAL` | chiffre d'affaires du jour | |
-| `MONTANTESPECE`, `MONTANTMOBILEMONEY`, `MONTANTCARTE`, `MONTANTCHEQUE`, `MONTANTCREDIT` | détail par mode | Le détail pourrait venir de `REGLEMENTVENTE` / `MODEPAIEMENT` — À CONFIRMER |
+| `MONTANTESPECE`, `MONTANTMOBILEMONEY`, `MONTANTCARTE`, `MONTANTCHEQUE`, `MONTANTCREDIT` | détail par mode | Le détail pourrait venir de `REGLEMENTVENTE` / `MODEPAIEMENT` - À CONFIRMER |
 
-## PRODUIT — À CONFIRMER
+## PRODUIT - À CONFIRMER
 
 `IDPRODUIT`, `CODECIP`, `CODEBARRE`, `LIBELLE`, `LIBELLEFAMILLE` (peut-être `IDFAMILLE` + table `FAMILLE`), `LIBELLELABORATOIRE` (peut-être `IDLABORATOIRE` + `LABORATOIRE`), `PRIXVENTE`, `PRIXACHAT`, `TAUXTVA`, `ACTIF`, `DATEMAJ`.
 
-## STOCKPRODUIT — À CONFIRMER
+## STOCKPRODUIT - À CONFIRMER
 
 `IDSTOCKPRODUIT`, `IDPRODUIT`, `IDEMPLACEMENT` (peut-être via `RANGEMENTPRODUIT`), `QUANTITE`, `DATEMAJ`.
 
-## EMPLACEMENT — À CONFIRMER
+## EMPLACEMENT - À CONFIRMER
 
 `IDEMPLACEMENT`, `CODEEMPLACEMENT`, `LIBELLE`, `SITE`, `ZONE`, `RAYON`, `ETAGERE`, `ACTIF`.
 La hiérarchie site > zone > rayon > étagère pourrait être répartie entre `SITE`, `ZONE_STOCK`, `EMPLACEMENT` et `EMPLACEMENTSOUS`.
 
-## OPERATEUR (= employés) — À CONFIRMER
+## OPERATEUR (= employés) - À CONFIRMER
 
 `IDOPERATEUR`, `MATRICULE`, `NOM`, `PRENOM`, `FONCTION`, `TELEPHONE`, `ACTIF`.
 Le cahier des charges prévoit que les employés pourraient venir d'un autre logiciel (paie / RH).
 
-## FOURNISSEUR — À CONFIRMER
+## FOURNISSEUR - À CONFIRMER
 
 `IDFOURNISSEUR`, `CODEFOURNISSEUR`, `RAISONSOCIALE`, `ADRESSE`, `TELEPHONE`, `ACTIF`.
 

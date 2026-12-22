@@ -1,5 +1,5 @@
 /**
- * TYPES MÉTIER INTERNES — indépendants du format Mediciel.
+ * TYPES MÉTIER INTERNES - indépendants du format Mediciel.
  * Les écrans ne manipulent QUE ces types. Le format brut de l'API
  * est traduit par les mappers (src/services/mappers).
  *
@@ -18,7 +18,7 @@ export type SourceDonnee = 'mediciel' | 'manuel';
 /** Toute donnée porte son origine. Clé d'unicité des imports : date + sourceRef. */
 export interface Tracabilite {
   source: SourceDonnee;
-  /** Référence d'origine (ex. IDVERSEMENTRECETTE) — absente pour une saisie manuelle. */
+  /** Référence d'origine (ex. IDVERSEMENTRECETTE) - absente pour une saisie manuelle. */
   sourceRef?: string;
   /** Horodatage de l'import (ISO). */
   importedAt?: string;
@@ -60,7 +60,7 @@ export interface CorrectionManuelle {
 export interface Recette extends Tracabilite {
   id: string;
   date: string; // journée concernée
-  /** Montant d'origine tel qu'importé — jamais modifié. */
+  /** Montant d'origine tel qu'importé - jamais modifié. */
   montant: number;
   detailModes: DetailMode[];
   caisse?: string;

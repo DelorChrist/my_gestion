@@ -1,5 +1,5 @@
 /**
- * CALCULS MÉTIER — fonctions pures, sans effet de bord.
+ * CALCULS MÉTIER - fonctions pures, sans effet de bord.
  * Utilisées par les écrans et par la source de données.
  */
 import type {
@@ -30,7 +30,7 @@ export function montantRetenu(r: Recette): number {
   return r.corrections.length ? r.corrections[r.corrections.length - 1].nouveauMontant : r.montant;
 }
 
-/** Part non encaissée (crédit / tiers payant) — fait partie du CA mais pas de la trésorerie. */
+/** Part non encaissée (crédit / tiers payant) - fait partie du CA mais pas de la trésorerie. */
 export function partCredit(r: Recette): number {
   return r.detailModes.find((m) => m.mode === 'credit')?.montant ?? 0;
 }

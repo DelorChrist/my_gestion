@@ -237,7 +237,7 @@ export function PeremptionsPage() {
             {produit?.libelle ?? peremption.produitId}
           </div>
           <div className="text-[11px] text-ink-soft">
-            Lot <strong className="font-mono text-ink">{peremption.lot}</strong> • CIP {produit?.cip ?? '—'}
+            Lot <strong className="font-mono text-ink">{peremption.lot}</strong> • CIP {produit?.cip ?? '-'}
           </div>
         </div>
       ),
@@ -260,7 +260,7 @@ export function PeremptionsPage() {
       titre: 'Emplacement & Assistant',
       rendu: ({ emplacement, peremption }) => (
         <div className="text-xs">
-          <div className="font-medium text-ink">{emplacement?.rayon ?? '—'}</div>
+          <div className="font-medium text-ink">{emplacement?.rayon ?? '-'}</div>
           <div className="text-ink-soft">{nomEmploye(peremption.assistantId)}</div>
         </div>
       ),
@@ -280,7 +280,7 @@ export function PeremptionsPage() {
       titre: 'Autre sortie',
       align: 'right',
       rendu: ({ peremption, statut }) => {
-        if (statut === 'traite' || !peutPointer) return <span className="text-xs text-ink-faint">—</span>;
+        if (statut === 'traite' || !peutPointer) return <span className="text-xs text-ink-faint">-</span>;
         return (
           <button
             type="button"
@@ -445,7 +445,7 @@ export function PeremptionsPage() {
                         <span>• Lot {peremption.lot}</span>
                       </div>
                       <div className="mt-0.5 text-[11px] text-ink-faint">
-                        {emplacement?.rayon ?? '—'} • {nomEmploye(peremption.assistantId)}
+                        {emplacement?.rayon ?? '-'} • {nomEmploye(peremption.assistantId)}
                       </div>
                     </div>
 
@@ -480,7 +480,7 @@ export function PeremptionsPage() {
                         >
                           {estVendu && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                         </span>
-                        {estVendu ? 'Vendu — toucher pour décocher' : 'Pointer Vendu'}
+                        {estVendu ? 'Vendu - toucher pour décocher' : 'Pointer Vendu'}
                       </button>
 
                       {statut !== 'traite' && (
@@ -539,7 +539,7 @@ export function PeremptionsPage() {
             <select value={produitId} onChange={(e) => setProduitId(e.target.value)} className="input" required>
               {produitsFiltres.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.libelle} — CIP {p.cip}
+                  {p.libelle} - CIP {p.cip}
                 </option>
               ))}
             </select>

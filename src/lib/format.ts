@@ -4,7 +4,7 @@ const NBSP = '\u00A0';
 
 /** 1250000 -> "1 250 000" (espace insécable, jamais de décimales). */
 export function formatNombre(n: number): string {
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   const neg = n < 0;
   const s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
   return (neg ? '−' : '') + s;
@@ -27,20 +27,20 @@ export function formatCourt(n: number): string {
 }
 
 export function formatPourcent(n: number, decimales = 0): string {
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   return n.toFixed(decimales).replace('.', ',') + NBSP + '%';
 }
 
 /** "2026-12-18" ou ISO complet -> "18/12/2026" */
 export function formatDate(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 }
 
 /** ISO complet -> "18/12/2026 à 14:05" */
 export function formatDateHeure(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   const p = (x: number) => String(x).padStart(2, '0');
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} à ${p(d.getHours())}:${p(d.getMinutes())}`;

@@ -24,8 +24,8 @@ export function DepensesPage() {
   const [justificatif, setJustificatif] = useState('');
 
   const opsMap = useMemo(() => new Map(operations.map((o) => [o.id, o])), [operations]);
-  const nomCat = (id: string) => categories.find((c) => c.id === id)?.libelle ?? '—';
-  const nomCompte = (id: string) => comptes.find((c) => c.id === id)?.nom ?? '—';
+  const nomCat = (id: string) => categories.find((c) => c.id === id)?.libelle ?? '-';
+  const nomCompte = (id: string) => comptes.find((c) => c.id === id)?.nom ?? '-';
 
   const filtrees = useMemo(
     () => depenses.filter((d) => (catFiltre === 'toutes' ? true : d.categorieId === catFiltre)),

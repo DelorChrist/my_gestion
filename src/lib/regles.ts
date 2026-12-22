@@ -1,5 +1,5 @@
 /**
- * RÈGLES DE GESTION — contrôles appliqués par la source de données
+ * RÈGLES DE GESTION - contrôles appliqués par la source de données
  * (et réutilisés par les formulaires pour un retour immédiat).
  * Chaque fonction renvoie un message d'erreur ou null.
  */

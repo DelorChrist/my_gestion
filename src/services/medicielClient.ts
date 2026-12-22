@@ -1,5 +1,5 @@
 /**
- * CLIENT MEDICIEL — NON BRANCHÉ (préparation de la future intégration).
+ * CLIENT MEDICIEL - NON BRANCHÉ (préparation de la future intégration).
  *
  * ⚠️ SÉCURITÉ : le jeton Bearer fourni par Logimatique CI ne doit JAMAIS figurer
  * dans le code front (il serait lisible par n'importe quel visiteur).

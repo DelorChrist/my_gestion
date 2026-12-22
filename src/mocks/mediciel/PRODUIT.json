@@ -1,5 +1,5 @@
 {
-  "_commentaire": "Fixture simulée — format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
+  "_commentaire": "Fixture simulée - format de réponse et noms de colonnes À CONFIRMER avec la vraie API Mediciel",
   "success": true,
   "table": "PRODUIT",
   "count": 150,

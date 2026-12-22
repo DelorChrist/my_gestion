@@ -44,7 +44,7 @@ export function SalairesPage() {
     { cle: 'per', titre: 'Période', triValeur: (s) => s.periode, rendu: (s) => <strong>{formatMois(s.periode)}</strong> },
     { cle: 'date', titre: 'Date de paiement', triValeur: (s) => s.datePaiement, rendu: (s) => formatDate(s.datePaiement) },
     { cle: 'cpt', titre: 'Compte utilisé', rendu: (s) => nomCompte(s.compteId) },
-    { cle: 'obs', titre: 'Observation', rendu: (s) => <span className="text-ink-soft">{s.observation || '—'}</span> },
+    { cle: 'obs', titre: 'Observation', rendu: (s) => <span className="text-ink-soft">{s.observation || '-'}</span> },
     { cle: 'mnt', titre: 'Montant global', align: 'right', triValeur: (s) => s.montantTotal, rendu: (s) => <strong className="text-primary">{formatFCFA(s.montantTotal)}</strong> },
   ];
 

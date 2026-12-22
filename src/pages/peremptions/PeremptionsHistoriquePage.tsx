@@ -34,7 +34,7 @@ export function PeremptionsHistoriquePage() {
     { cle: 'prod', titre: 'Produit & Lot', rendu: (r) => <div><strong>{r.produit}</strong><div className="font-mono text-[11px] text-ink-soft">{r.lot}</div></div> },
     { cle: 'type', titre: 'Action', rendu: (r) => <Badge ton={r.type === 'vendu' ? 'success' : 'warning'}>{r.type === 'vendu' ? 'Vendu' : 'Évacué'}</Badge> },
     { cle: 'qte', titre: 'Quantité', align: 'right', triValeur: (r) => r.quantite, rendu: (r) => <strong>{r.quantite}</strong> },
-    { cle: 'motif', titre: 'Motif / Observation', rendu: (r) => <span className="text-xs text-ink-soft">{[r.motif, r.observation].filter(Boolean).join(' — ') || '—'}</span> },
+    { cle: 'motif', titre: 'Motif / Observation', rendu: (r) => <span className="text-xs text-ink-soft">{[r.motif, r.observation].filter(Boolean).join(' - ') || '-'}</span> },
     { cle: 'aut', titre: 'Pointé par', rendu: (r) => <span className="text-xs">{r.auteur}</span> },
   ];
 

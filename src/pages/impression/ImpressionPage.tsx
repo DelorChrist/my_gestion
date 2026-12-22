@@ -60,7 +60,7 @@ export function ImpressionPage() {
 
   const prodMap = useMemo(() => new Map(produits.map((p) => [p.id, p])), [produits]);
   const empMap = useMemo(() => new Map(emplacements.map((e) => [e.id, e])), [emplacements]);
-  const nomCompte = (id?: string) => comptes.find((c) => c.id === id)?.nom ?? '—';
+  const nomCompte = (id?: string) => comptes.find((c) => c.id === id)?.nom ?? '-';
 
   const defFamille = FAMILLES.find((f) => f.id === famille)!;
 
@@ -124,7 +124,7 @@ export function ImpressionPage() {
             p.lot,
             formatDate(p.datePeremption),
             `${quantiteRestante(p)} / ${p.quantiteInitiale}`,
-            empMap.get(p.emplacementId)?.rayon ?? '—',
+            empMap.get(p.emplacementId)?.rayon ?? '-',
             STATUT_PEREMPTION[statutPeremption(p, parametres)].libelle,
           ]),
         };
@@ -255,7 +255,7 @@ export function ImpressionPage() {
           <div className="text-right text-[11px] text-slate-600">
             <div className="font-bold uppercase text-primary">{defFamille.libelle}</div>
             <div>Édité le {formatDateHeure(new Date().toISOString())}</div>
-            <div>Par : <strong>{utilisateur?.nom ?? '—'}</strong></div>
+            <div>Par : <strong>{utilisateur?.nom ?? '-'}</strong></div>
           </div>
         </div>
 
@@ -293,7 +293,7 @@ export function ImpressionPage() {
         </div>
 
         <div className="mt-6 border-t border-slate-200 pt-3 text-[10px] text-slate-500 flex justify-between">
-          <span>MY GESTION — Document généré depuis la plateforme de pilotage</span>
+          <span>MY GESTION - Document généré depuis la plateforme de pilotage</span>
           <span>Format A4</span>
         </div>
       </div>
