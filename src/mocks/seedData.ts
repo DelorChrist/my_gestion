@@ -84,6 +84,44 @@ export interface EtatBase {
   parametres: ParametresApp;
 }
 
+export const CATEGORIE_GROSSISTE_MEDICIEL = 'Règlement grossiste (Mediciel)';
+
+export function genererReglementsGrossistesMediciel(j: (delta: number) => string): OperationTresorerie[] {
+  const specs: [string, string, number, string, string, string][] = [
+    ['rf-med-101', 'RF-MED-2026-101', -1, 'cpt-banque', 'LABOREX CI', 'Virement règlement relevé mensuel spécialités'],
+    ['rf-med-102', 'RF-MED-2026-102', -4, 'cpt-banque', 'COPHARMED', 'Chèque règlement commande antibiothérapie'],
+    ['rf-med-103', 'RF-MED-2026-103', -8, 'cpt-banque', 'DPCI - DISTRIBUTION PHARMACEUTIQUE CI', 'Virement règlement gamme pédiatrique'],
+    ['rf-med-104', 'RF-MED-2026-104', -13, 'cpt-caisse', 'TEDIS PHARMA CI', 'Règlement espèces livraison urgente'],
+    ['rf-med-105', 'RF-MED-2026-105', -18, 'cpt-banque', 'UBIPHARM CÔTE D\'IVOIRE', 'Virement règlement génériques'],
+    ['rf-med-106', 'RF-MED-2026-106', -23, 'cpt-banque', 'LABOREX CI', 'Prélèvement échéance grossiste'],
+    ['rf-med-107', 'RF-MED-2026-107', -29, 'cpt-banque', 'COPHARMED', 'Virement solde relevé décade 2'],
+    ['rf-med-108', 'RF-MED-2026-108', -35, 'cpt-momo', 'SIMM - MATÉRIEL MÉDICAL', 'Paiement mobile consommables médicaux'],
+  ];
+  const montants = [2_450_000, 1_820_000, 1_150_000, 345_000, 1_680_000, 2_120_000, 960_000, 420_000];
+  return specs.map(([id, ref, delta, compteId, grossiste, detail], idx) => {
+    const date = j(delta);
+    const montant = montants[idx];
+    const heure = `${String(9 + (idx % 8)).padStart(2, '0')}:${String(12 + idx * 5).padStart(2, '0')}:00Z`;
+    return {
+      id: `op-${id}`,
+      type: 'sortie',
+      date,
+      montant,
+      compteId,
+      categorie: CATEGORIE_GROSSISTE_MEDICIEL,
+      motif: `${grossiste} - ${detail}`,
+      referencePiece: ref,
+      utilisateurId: 'systeme',
+      statut: 'validee',
+      origine: 'reglement',
+      source: 'mediciel',
+      sourceRef: ref,
+      validation: { date: `${date}T${heure}`, auteurId: 'systeme' },
+      historique: [{ date: `${date}T${heure}`, auteurId: 'systeme', action: 'Import API Mediciel (REGLEMENTFSEUR)' }],
+    };
+  });
+}
+
 export function construireBaseDemo(): EtatBase {
   const ref = aujourdhui();
   const decalage = ecartJours(REF_FIXTURE, ref);
@@ -232,6 +270,10 @@ export function construireBaseDemo(): EtatBase {
       historique: [{ date: `${date}T16:00:00Z`, auteurId: 'usr-tres', action: 'Transfert enregistré' }],
     });
   });
+
+  // Règlements fournisseurs grossistes récupérés via l'API Mediciel (table REGLEMENTFSEUR)
+  // Ces opérations impactent directement le solde global en sortie d'argent et ne sont pas supprimables.
+  operations.push(...genererReglementsGrossistesMediciel(j));
 
   // Factures fournisseurs et règlements (avec paiements partiels)
   const factures: FactureFournisseur[] = [

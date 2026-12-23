@@ -44,6 +44,7 @@ export const MODULES: DefModule[] = [
       { libelle: 'Gestion des comptes', chemin: '/tresorerie/comptes' },
       { libelle: 'Chèques et remises', chemin: '/tresorerie/cheques' },
       { libelle: 'Recettes', chemin: '/tresorerie/recettes' },
+      { libelle: 'Comptes grossistes', chemin: '/tresorerie/grossistes' },
       { libelle: 'Rubriques d\'opérations', chemin: '/tresorerie/rubriques' },
       { libelle: 'Versements d\'espèces', chemin: '/tresorerie/versements' },
     ],

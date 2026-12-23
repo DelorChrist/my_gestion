@@ -37,7 +37,7 @@ import {
   situationsComptes,
   statutPeremption,
 } from '@/lib/calculs';
-import { ajouterJours, dansPeriode, maintenantIso } from '@/lib/dates';
+import { ajouterJours, aujourdhui, dansPeriode, maintenantIso } from '@/lib/dates';
 import { peut } from '@/lib/permissions';
 import {
   controlerDepense,
@@ -52,7 +52,12 @@ import {
   exiger,
   RegleMetierError,
 } from '@/lib/regles';
-import { construireBaseDemo, type EtatBase } from '@/mocks/seedData';
+import {
+  CATEGORIE_GROSSISTE_MEDICIEL,
+  construireBaseDemo,
+  genererReglementsGrossistesMediciel,
+  type EtatBase,
+} from '@/mocks/seedData';
 import type {
   DataSource,
   NouveauCheque,
@@ -86,7 +91,16 @@ export class MockDataSource implements DataSource {
   private charger(): EtatBase {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as EtatBase;
+      if (raw) {
+        const parsed = JSON.parse(raw) as EtatBase;
+        // Migration douce : injecte les règlements grossistes Mediciel si absents d'une ancienne session locale
+        if (!parsed.operations.some((o) => o.categorie === CATEGORIE_GROSSISTE_MEDICIEL)) {
+          const ref = aujourdhui();
+          parsed.operations.push(...genererReglementsGrossistesMediciel((d) => ajouterJours(ref, d)));
+          this.sauvegarder(parsed);
+        }
+        return parsed;
+      }
     } catch {
       /* stockage corrompu : on réinitialise */
     }
@@ -324,7 +338,15 @@ export class MockDataSource implements DataSource {
     if (!op) return;
     exiger(controlerSuppression(op));
     this.db.operations = this.db.operations.filter((x) => x.id !== id);
-    this.auditLog(userId, 'tresorerie', 'Suppression d\'opération non validée', id);
+    // Nettoie l'enregistrement lié pour garder Dépenses / Règlements / Salaires cohérents
+    if (op.origine === 'depense' && op.origineId) {
+      this.db.depenses = this.db.depenses.filter((d) => d.id !== op.origineId);
+    } else if (op.origine === 'reglement' && op.origineId) {
+      this.db.reglements = this.db.reglements.filter((r) => r.id !== op.origineId);
+    } else if (op.origine === 'salaire' && op.origineId) {
+      this.db.salaires = this.db.salaires.filter((s) => s.id !== op.origineId);
+    }
+    this.auditLog(userId, 'tresorerie', 'Suppression d\'opération (non Mediciel)', op.referencePiece ?? id, op.motif);
     this.sauvegarder();
   }
 

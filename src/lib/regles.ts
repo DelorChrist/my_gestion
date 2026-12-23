@@ -61,10 +61,9 @@ export function controlerTransfert(i: {
   return null;
 }
 
-/** Une opération financière validée ne peut pas être supprimée : seule une annulation tracée est possible. */
+/** Seules les opérations non Mediciel peuvent être supprimées ; les données importées Mediciel sont protégées. */
 export function controlerSuppression(op: OperationTresorerie): string | null {
-  if (op.statut === 'validee') return 'Opération validée : suppression interdite. Utilisez l\'annulation tracée.';
-  if (op.source === 'mediciel') return 'Donnée importée : suppression interdite.';
+  if (op.source === 'mediciel') return 'Donnée importée Mediciel : suppression interdite.';
   return null;
 }
 

@@ -1,30 +1,52 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Ban, Check, Landmark, Paperclip, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  Check,
+  Eye,
+  Landmark,
+  Paperclip,
+  Plus,
+  Printer,
+  Trash2,
+} from 'lucide-react';
 import type { OperationTresorerie } from '@/domain';
 import { Badge, SourceBadge } from '@/components/ui/Badge';
 import { DataTable, type Colonne } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
+import { PeriodFilter } from '@/components/ui/PeriodFilter';
 import { operationsDesRecettes, situationsComptes } from '@/lib/calculs';
-import { aujourdhui } from '@/lib/dates';
-import { formatDate, formatFCFA } from '@/lib/format';
+import { aujourdhui, dansPeriode, periodeDepuisFiltre, type FiltrePeriode } from '@/lib/dates';
+import { formatDate, formatDateHeure, formatFCFA } from '@/lib/format';
 import { STATUT_OPERATION } from '@/lib/statuts';
 import { dataSource } from '@/services';
 import { useAppStore } from '@/store/useAppStore';
 
+function extraireHeure(op: OperationTresorerie): string {
+  const iso = op.historique[0]?.date ?? op.validation?.date;
+  if (!iso || !iso.includes('T')) return '-';
+  const formatted = formatDateHeure(iso);
+  return formatted.split(' à ')[1] ?? '-';
+}
+
 export function TresoreriePage() {
-  const { comptes, operations, recettes, categories, utilisateurs, parametres, peut, executer } = useAppStore();
+  const { comptes, operations, recettes, categories, utilisateurs, parametres, utilisateur, peut, executer } = useAppStore();
+  const ref = aujourdhui();
+  const [filtrePeriode, setFiltrePeriode] = useState<FiltrePeriode>('mois');
+  const [perso, setPerso] = useState(() => periodeDepuisFiltre('mois', ref));
   const [compteFiltre, setCompteFiltre] = useState('tous');
+  const [rubriqueFiltre, setRubriqueFiltre] = useState('toutes');
   const [statutFiltre, setStatutFiltre] = useState('tous');
   const [inclureRecettes, setInclureRecettes] = useState(true);
 
   const [modOp, setModOp] = useState(false);
-  const [opAnnuler, setOpAnnuler] = useState<OperationTresorerie | null>(null);
-  const [motifAnnul, setMotifAnnul] = useState('');
+  const [modVir, setModVir] = useState(false);
+  const [opVoir, setOpVoir] = useState<OperationTresorerie | null>(null);
+  const [opSupprimer, setOpSupprimer] = useState<OperationTresorerie | null>(null);
 
   // Formulaire unifié : Compte source obligatoire + Compte destination optionnel
-  // (destination vide = Dépense automatique ; destination renseignée = Transfert interne)
-  const [opDate, setOpDate] = useState(aujourdhui());
+  const [opDate, setOpDate] = useState(ref);
   const [opMontant, setOpMontant] = useState('');
   const [opSource, setOpSource] = useState(comptes[0]?.id ?? '');
   const [opDest, setOpDest] = useState('');
@@ -32,6 +54,14 @@ export function TresoreriePage() {
   const [opMotif, setOpMotif] = useState('');
   const [opDerog, setOpDerog] = useState('');
 
+  // Formulaire virement reçu (entrée bancaire)
+  const [virDate, setVirDate] = useState(ref);
+  const [virBanque, setVirBanque] = useState(comptes.find((c) => c.type === 'banque')?.id ?? comptes[0]?.id ?? '');
+  const [virEmetteur, setVirEmetteur] = useState('');
+  const [virMontant, setVirMontant] = useState('');
+  const [virMotif, setVirMotif] = useState('');
+
+  const periode = useMemo(() => periodeDepuisFiltre(filtrePeriode, ref, perso), [filtrePeriode, ref, perso]);
   const situations = useMemo(
     () => situationsComptes(comptes, operations, recettes),
     [comptes, operations, recettes],
@@ -44,15 +74,37 @@ export function TresoreriePage() {
   const memeCompte = estTransfert && opDest === sourceIdEffectif;
 
   const nomCompte = (id?: string) => comptes.find((c) => c.id === id)?.nom ?? '-';
-  const nomUser = (id: string) => (id === 'systeme' ? 'Mediciel (auto)' : utilisateurs.find((u) => u.id === id)?.nom ?? id);
+  const nomUser = (id: string) =>
+    id === 'systeme' ? 'Mediciel (auto)' : utilisateurs.find((u) => u.id === id)?.nom ?? id;
+
+  const toutesOperations = useMemo(
+    () => (inclureRecettes ? [...operations, ...operationsDesRecettes(recettes, comptes)] : [...operations]),
+    [operations, recettes, comptes, inclureRecettes],
+  );
+
+  const rubriquesDisponibles = useMemo(() => {
+    const set = new Set<string>();
+    categories.forEach((c) => set.add(c.libelle));
+    toutesOperations.forEach((o) => set.add(o.categorie));
+    return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [categories, toutesOperations]);
 
   const journal = useMemo(() => {
-    const base = inclureRecettes ? [...operations, ...operationsDesRecettes(recettes, comptes)] : [...operations];
-    return base
-      .filter((o) => (compteFiltre === 'tous' ? true : o.compteId === compteFiltre || o.compteDestinationId === compteFiltre))
+    return toutesOperations
+      .filter((o) => dansPeriode(o.date, periode))
+      .filter((o) =>
+        compteFiltre === 'tous' ? true : o.compteId === compteFiltre || o.compteDestinationId === compteFiltre,
+      )
+      .filter((o) => (rubriqueFiltre === 'toutes' ? true : o.categorie === rubriqueFiltre))
       .filter((o) => (statutFiltre === 'tous' ? true : o.statut === statutFiltre))
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [operations, recettes, comptes, inclureRecettes, compteFiltre, statutFiltre]);
+      .sort((a, b) => {
+        const cmpDate = b.date.localeCompare(a.date);
+        if (cmpDate !== 0) return cmpDate;
+        const ha = a.historique[0]?.date ?? '';
+        const hb = b.historique[0]?.date ?? '';
+        return hb.localeCompare(ha);
+      });
+  }, [toutesOperations, periode, compteFiltre, rubriqueFiltre, statutFiltre]);
 
   const peutCreer = peut('tresorerie', 'creer');
   const peutValider = peut('tresorerie', 'valider');
@@ -68,6 +120,15 @@ export function TresoreriePage() {
     setOpMotif('');
     setOpDerog('');
     setModOp(true);
+  };
+
+  const ouvrirVirement = () => {
+    setVirDate(aujourdhui());
+    setVirBanque(comptes.find((c) => c.type === 'banque')?.id ?? comptes[0]?.id ?? '');
+    setVirEmetteur('');
+    setVirMontant('');
+    setVirMotif('');
+    setModVir(true);
   };
 
   const soumettreOp = async (e: React.FormEvent) => {
@@ -110,21 +171,52 @@ export function TresoreriePage() {
     }
   };
 
-  const confirmerAnnulation = async (e: React.FormEvent) => {
+  const soumettreVirement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!opAnnuler) return;
     const ok = await executer(
-      (uid) => dataSource.annulerOperation(opAnnuler.id, motifAnnul, uid),
-      'Annulation tracée enregistrée.',
+      (uid) =>
+        dataSource.creerOperation(
+          {
+            type: 'entree',
+            date: virDate,
+            montant: Number(virMontant),
+            compteId: virBanque,
+            categorie: 'Virement reçu',
+            motif: `Virement reçu de ${virEmetteur.trim()}${virMotif.trim() ? ' - ' + virMotif.trim() : ''}`,
+          },
+          uid,
+        ),
+      'Virement bancaire reçu enregistré (référence générée automatiquement).',
     );
-    if (ok) {
-      setOpAnnuler(null);
-      setMotifAnnul('');
-    }
+    if (ok) setModVir(false);
+  };
+
+  const confirmerSuppression = async () => {
+    if (!opSupprimer) return;
+    const ok = await executer(
+      (uid) => dataSource.supprimerOperation(opSupprimer.id, uid),
+      'Opération supprimée.',
+    );
+    if (ok) setOpSupprimer(null);
+  };
+
+  const imprimerOperation = (op: OperationTresorerie) => {
+    setOpVoir(op);
+    setTimeout(() => window.print(), 180);
   };
 
   const colonnes: Colonne<OperationTresorerie>[] = [
-    { cle: 'date', titre: 'Date', triValeur: (o) => o.date, rendu: (o) => formatDate(o.date) },
+    {
+      cle: 'date',
+      titre: 'Date & heure',
+      triValeur: (o) => o.date + ' ' + extraireHeure(o),
+      rendu: (o) => (
+        <div className="whitespace-nowrap">
+          <div className="font-semibold text-ink">{formatDate(o.date)}</div>
+          <div className="text-[11px] text-ink-soft">{extraireHeure(o)}</div>
+        </div>
+      ),
+    },
     {
       cle: 'motif',
       titre: 'Opération / motif',
@@ -132,8 +224,8 @@ export function TresoreriePage() {
         <div>
           <div className="font-semibold text-ink">{o.motif}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-soft">
-            <span>{o.categorie}</span>
-            {o.referencePiece && <span className="font-mono">• {o.referencePiece}</span>}
+            <Badge ton="primary">{o.categorie}</Badge>
+            {o.referencePiece && <span className="font-mono">{o.referencePiece}</span>}
             {o.justificatif && (
               <span className="inline-flex items-center gap-0.5 text-primary">
                 <Paperclip className="h-3 w-3" /> {o.justificatif}
@@ -150,7 +242,7 @@ export function TresoreriePage() {
       rendu: (o) =>
         o.type === 'transfert' ? (
           <span className="text-xs font-medium">
-            {nomCompte(o.compteId)} <span className="text-primary font-bold">→</span> {nomCompte(o.compteDestinationId)}
+            {nomCompte(o.compteId)} <span className="font-bold text-primary">→</span> {nomCompte(o.compteDestinationId)}
           </span>
         ) : (
           <span className="text-xs font-medium">{nomCompte(o.compteId)}</span>
@@ -180,8 +272,8 @@ export function TresoreriePage() {
     },
     {
       cle: 'auteur',
-      titre: 'Auteur',
-      rendu: (o) => <span className="text-xs text-ink-soft">{nomUser(o.utilisateurId)}</span>,
+      titre: 'Opérateur',
+      rendu: (o) => <span className="text-xs font-medium text-ink">{nomUser(o.utilisateurId)}</span>,
     },
     {
       cle: 'statut',
@@ -195,46 +287,51 @@ export function TresoreriePage() {
       cle: 'actions',
       titre: 'Actions',
       align: 'right',
-      rendu: (o) => {
-        if (o.origine === 'recette') return <span className="text-[11px] text-ink-faint">Auto</span>;
-        return (
-          <div className="flex justify-end gap-1">
-            {o.statut === 'en_attente' && peutValider && (
-              <button
-                type="button"
-                onClick={() => void executer((uid) => dataSource.validerOperation(o.id, uid), 'Opération validée.')}
-                className="btn-success btn-sm px-2"
-                title="Valider l'opération"
-              >
-                <Check className="h-3.5 w-3.5" />
-              </button>
-            )}
-            {o.statut === 'validee' && peutValider && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpAnnuler(o);
-                  setMotifAnnul('');
-                }}
-                className="btn-secondary btn-sm px-2 text-danger"
-                title="Annulation tracée (suppression interdite)"
-              >
-                <Ban className="h-3.5 w-3.5" />
-              </button>
-            )}
-            {o.statut === 'en_attente' && peutSupprimer && (
-              <button
-                type="button"
-                onClick={() => void executer((uid) => dataSource.supprimerOperation(o.id, uid), 'Opération supprimée.')}
-                className="btn-secondary btn-sm px-2 text-danger"
-                title="Supprimer (brouillon non validé)"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        );
-      },
+      rendu: (o) => (
+        <div className="flex justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => setOpVoir(o)}
+            className="btn-secondary btn-sm px-2"
+            title="Visualiser l'opération"
+            aria-label="Visualiser"
+          >
+            <Eye className="h-3.5 w-3.5 text-primary" />
+          </button>
+          <button
+            type="button"
+            onClick={() => imprimerOperation(o)}
+            className="btn-secondary btn-sm px-2"
+            title="Imprimer le reçu"
+            aria-label="Imprimer"
+          >
+            <Printer className="h-3.5 w-3.5 text-ink-soft" />
+          </button>
+          {o.statut === 'en_attente' && peutValider && (
+            <button
+              type="button"
+              onClick={() => void executer((uid) => dataSource.validerOperation(o.id, uid), 'Opération validée.')}
+              className="btn-success btn-sm px-2"
+              title="Valider l'opération"
+              aria-label="Valider"
+            >
+              <Check className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {/* Bouton supprimer uniquement sur les opérations NON Mediciel */}
+          {o.source !== 'mediciel' && peutSupprimer && (
+            <button
+              type="button"
+              onClick={() => setOpSupprimer(o)}
+              className="btn-secondary btn-sm px-2 text-danger"
+              title="Supprimer cette opération (non Mediciel)"
+              aria-label="Supprimer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -244,11 +341,14 @@ export function TresoreriePage() {
         <div>
           <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">Opérations de trésorerie</h1>
           <p className="text-xs text-ink-soft">
-            Compte source obligatoire. Sans compte destination, l&apos;opération devient automatiquement une dépense ; avec un compte destination, c&apos;est un transfert interne.
+            Compte source obligatoire. Sans destination = dépense automatique ; avec destination = transfert interne.
           </p>
         </div>
         {peutCreer && (
           <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={ouvrirVirement} className="btn-secondary">
+              <ArrowDownLeft className="h-4 w-4 text-success" /> Virement reçu
+            </button>
             <button type="button" onClick={() => ouvrirModal(true)} className="btn-secondary">
               <ArrowLeftRight className="h-4 w-4 text-primary" /> Transfert
             </button>
@@ -259,7 +359,7 @@ export function TresoreriePage() {
         )}
       </div>
 
-      {/* Résumé compact renvoyant vers la sous-page « Gestion des comptes » */}
+      {/* Résumé compact renvoyant vers Gestion des comptes & Comptes grossistes */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface-muted px-4 py-3 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
@@ -270,20 +370,28 @@ export function TresoreriePage() {
             </strong>
           </span>
           <span className="text-ink-faint">•</span>
-          <span className="text-ink-soft">
-            {comptes.filter((c) => c.actif).length} compte(s) actif(s)
-          </span>
+          <span className="text-ink-soft">{comptes.filter((c) => c.actif).length} compte(s) actif(s)</span>
         </div>
-        <Link to="/tresorerie/comptes" className="font-semibold text-primary hover:underline">
-          Gérer les comptes →
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to="/tresorerie/grossistes" className="font-semibold text-primary hover:underline">
+            Comptes grossistes →
+          </Link>
+          <Link to="/tresorerie/comptes" className="font-semibold text-primary hover:underline">
+            Gérer les comptes →
+          </Link>
+        </div>
       </div>
 
       {/* Journal chronologique */}
       <div className="card card-pad space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-base font-bold text-ink">Journal chronologique</h2>
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft cursor-pointer">
+          <div>
+            <h2 className="font-display text-base font-bold text-ink">Journal chronologique</h2>
+            <p className="text-[11px] text-ink-soft">
+              Période affichée : du <strong>{formatDate(periode.debut)}</strong> au <strong>{formatDate(periode.fin)}</strong> ({journal.length} opération{journal.length > 1 ? 's' : ''})
+            </p>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-soft">
             <input
               type="checkbox"
               checked={inclureRecettes}
@@ -294,6 +402,8 @@ export function TresoreriePage() {
           </label>
         </div>
 
+        <PeriodFilter filtre={filtrePeriode} onFiltreChange={setFiltrePeriode} perso={perso} onPersoChange={setPerso} />
+
         <DataTable
           donnees={journal}
           colonnes={colonnes}
@@ -301,9 +411,10 @@ export function TresoreriePage() {
           recherche={(o, q) =>
             o.motif.toLowerCase().includes(q) ||
             o.categorie.toLowerCase().includes(q) ||
+            nomUser(o.utilisateurId).toLowerCase().includes(q) ||
             (o.referencePiece ?? '').toLowerCase().includes(q)
           }
-          placeholderRecherche="Rechercher par motif, catégorie, pièce…"
+          placeholderRecherche="Rechercher par motif, rubrique, opérateur, référence..."
           filtresSlot={
             <div className="flex flex-wrap gap-2">
               <select value={compteFiltre} onChange={(e) => setCompteFiltre(e.target.value)} className="input w-auto">
@@ -311,6 +422,14 @@ export function TresoreriePage() {
                 {comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom}
+                  </option>
+                ))}
+              </select>
+              <select value={rubriqueFiltre} onChange={(e) => setRubriqueFiltre(e.target.value)} className="input w-auto">
+                <option value="toutes">Toutes les rubriques</option>
+                {rubriquesDisponibles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
                   </option>
                 ))}
               </select>
@@ -325,7 +444,7 @@ export function TresoreriePage() {
         />
       </div>
 
-      {/* Modal unifiée : Compte source obligatoire + Compte destination optionnel */}
+      {/* Modal unifiée : Nouvelle opération (dépense auto ou transfert) */}
       <Modal
         ouvert={modOp}
         onFermer={() => setModOp(false)}
@@ -337,7 +456,6 @@ export function TresoreriePage() {
         }
       >
         <form onSubmit={soumettreOp} className="space-y-3.5">
-          {/* Indicateur automatique du type d'opération */}
           <div className="flex items-center justify-between rounded-ctl border border-line bg-surface-muted px-3 py-2 text-xs">
             <span className="font-medium text-ink-soft">Nature détectée automatiquement :</span>
             {estTransfert ? (
@@ -352,12 +470,7 @@ export function TresoreriePage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="field-label">Compte source *</label>
-              <select
-                required
-                value={sourceIdEffectif}
-                onChange={(e) => setOpSource(e.target.value)}
-                className="input"
-              >
+              <select required value={sourceIdEffectif} onChange={(e) => setOpSource(e.target.value)} className="input">
                 {comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom}
@@ -379,9 +492,7 @@ export function TresoreriePage() {
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                Laissez vide pour enregistrer une dépense.
-              </p>
+              <p className="mt-1 text-[11px] text-ink-faint">Laissez vide pour enregistrer une dépense.</p>
             </div>
 
             <div>
@@ -404,7 +515,7 @@ export function TresoreriePage() {
           </div>
 
           {memeCompte && (
-            <div className="rounded-ctl border border-danger/40 bg-danger/10 p-2.5 text-xs text-danger font-medium">
+            <div className="rounded-ctl border border-danger/40 bg-danger/10 p-2.5 text-xs font-medium text-danger">
               Le compte source et le compte destination doivent être différents.
             </div>
           )}
@@ -414,7 +525,7 @@ export function TresoreriePage() {
               <strong className="text-amber-700 dark:text-amber-300">Solde source insuffisant :</strong>{' '}
               {parametres.autoriserDerogationSolde
                 ? 'saisissez une justification de dérogation tracée pour poursuivre.'
-                : 'la dérogation n\'est pas autorisée dans les paramètres.'}
+                : "la dérogation n'est pas autorisée dans les paramètres."}
               {parametres.autoriserDerogationSolde && (
                 <input
                   type="text"
@@ -470,30 +581,213 @@ export function TresoreriePage() {
         </form>
       </Modal>
 
-      {/* Modal Annulation tracée */}
+      {/* Modal Virement reçu (entrée bancaire) */}
       <Modal
-        ouvert={!!opAnnuler}
-        onFermer={() => setOpAnnuler(null)}
-        titre="Annulation tracée d'une opération validée"
-        sousTitre="Une opération validée ne peut pas être supprimée ; son annulation est conservée dans l'historique."
+        ouvert={modVir}
+        onFermer={() => setModVir(false)}
+        titre="Enregistrer un virement reçu"
+        sousTitre="Alimente directement le compte bancaire sélectionné (entrée d'argent, référence générée automatiquement)."
       >
-        <form onSubmit={confirmerAnnulation} className="space-y-4">
-          <div className="rounded-ctl border border-line bg-surface-muted p-3 text-xs">
-            <strong>{opAnnuler?.motif}</strong> - {opAnnuler ? formatFCFA(opAnnuler.montant) : ''}
+        <form onSubmit={soumettreVirement} className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="field-label">Compte bancaire bénéficiaire *</label>
+              <select required value={virBanque} onChange={(e) => setVirBanque(e.target.value)} className="input">
+                {comptes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="field-label">Date de réception *</label>
+              <input type="date" required value={virDate} onChange={(e) => setVirDate(e.target.value)} className="input" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="field-label">Émetteur / Donneur d&apos;ordre *</label>
+              <input
+                type="text"
+                required
+                value={virEmetteur}
+                onChange={(e) => setVirEmetteur(e.target.value)}
+                className="input"
+                placeholder="Ex. Mutuelle MUGEF-CI"
+              />
+            </div>
+            <div>
+              <label className="field-label">Montant reçu (FCFA) *</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={virMontant}
+                onChange={(e) => setVirMontant(e.target.value)}
+                className="input"
+                placeholder="Ex. 1250000"
+              />
+            </div>
           </div>
           <div>
-            <label className="field-label">Motif d&apos;annulation obligatoire (10 caractères min.)</label>
-            <textarea rows={3} required value={motifAnnul} onChange={(e) => setMotifAnnul(e.target.value)} className="input" />
+            <label className="field-label">Motif / détail (optionnel)</label>
+            <input
+              type="text"
+              value={virMotif}
+              onChange={(e) => setVirMotif(e.target.value)}
+              className="input"
+              placeholder="Ex. Remboursement tiers payant novembre"
+            />
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setOpAnnuler(null)} className="btn-secondary">
-              Retour
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setModVir(false)} className="btn-secondary">
+              Annuler
             </button>
-            <button type="submit" className="btn-danger">
-              Confirmer l&apos;annulation
+            <button type="submit" className="btn-success">
+              Enregistrer le virement
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal Visualisation & Impression A4 d'une opération */}
+      <Modal
+        ouvert={!!opVoir}
+        onFermer={() => setOpVoir(null)}
+        titre="Fiche d'opération de trésorerie"
+        largeur="lg"
+      >
+        {opVoir && (
+          <div className="space-y-4">
+            <div className="print-area rounded-ctl border border-line bg-white p-6 text-slate-900">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-primary pb-3">
+                <div className="flex items-center gap-3">
+                  <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Logo" className="h-10 w-auto object-contain" />
+                  <div>
+                    <div className="font-display text-sm font-extrabold">{parametres.nomStructure}</div>
+                    <div className="text-[11px] text-slate-600">{parametres.adresseStructure}</div>
+                  </div>
+                </div>
+                <div className="text-right text-[11px] text-slate-600">
+                  <div className="font-bold uppercase text-primary">Reçu d&apos;opération</div>
+                  <div className="font-mono text-xs font-bold text-slate-900">{opVoir.referencePiece ?? opVoir.id}</div>
+                  <div>Édité le {formatDateHeure(new Date().toISOString())}</div>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div>
+                  <span className="text-slate-500">Type d&apos;opération :</span>{' '}
+                  <strong className="uppercase">
+                    {opVoir.type === 'entree' ? 'Entrée' : opVoir.type === 'sortie' ? 'Sortie / Dépense' : 'Transfert interne'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Statut :</span>{' '}
+                  <strong>{STATUT_OPERATION[opVoir.statut].libelle}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Date & heure :</span>{' '}
+                  <strong>{formatDate(opVoir.date)} à {extraireHeure(opVoir)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Opérateur :</span>{' '}
+                  <strong>{nomUser(opVoir.utilisateurId)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Rubrique :</span> <strong>{opVoir.categorie}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Source des données :</span>{' '}
+                  <strong>{opVoir.source === 'mediciel' ? 'API Mediciel' : 'Saisie manuelle'}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Compte source :</span> <strong>{nomCompte(opVoir.compteId)}</strong>
+                </div>
+                {opVoir.compteDestinationId && (
+                  <div>
+                    <span className="text-slate-500">Compte destination :</span>{' '}
+                    <strong>{nomCompte(opVoir.compteDestinationId)}</strong>
+                  </div>
+                )}
+                <div className="sm:col-span-2">
+                  <span className="text-slate-500">Motif / libellé :</span> <strong>{opVoir.motif}</strong>
+                </div>
+                {opVoir.derogation && (
+                  <div className="sm:col-span-2 rounded bg-amber-50 p-2 text-amber-800">
+                    <strong>Dérogation solde :</strong> {opVoir.derogation}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between rounded-lg bg-slate-100 px-4 py-3">
+                <span className="text-xs font-semibold uppercase text-slate-600">Montant de l&apos;opération</span>
+                <span
+                  className={`num font-display text-xl font-extrabold ${
+                    opVoir.type === 'entree' ? 'text-green-600' : opVoir.type === 'sortie' ? 'text-red-600' : 'text-blue-600'
+                  }`}
+                >
+                  {opVoir.type === 'entree' ? '+ ' : opVoir.type === 'sortie' ? '− ' : '⇄ '}
+                  {formatFCFA(opVoir.montant)}
+                </span>
+              </div>
+
+              {opVoir.historique.length > 0 && (
+                <div className="mt-4 border-t border-slate-200 pt-3">
+                  <div className="mb-1.5 text-[11px] font-bold uppercase text-slate-500">Traçabilité</div>
+                  <ul className="space-y-1 text-[11px] text-slate-700">
+                    {opVoir.historique.map((h, i) => (
+                      <li key={i}>
+                        {formatDateHeure(h.date)} - <strong>{nomUser(h.auteurId)}</strong> : {h.action}
+                        {h.detail ? ` (${h.detail})` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="mt-5 flex justify-between border-t border-slate-200 pt-2 text-[10px] text-slate-500">
+                <span>Période : du {formatDate(periode.debut)} au {formatDate(periode.fin)}</span>
+                <span>Imprimé par : {utilisateur?.nom ?? '-'}</span>
+              </div>
+            </div>
+
+            <div className="no-print flex justify-end gap-2">
+              <button type="button" onClick={() => setOpVoir(null)} className="btn-secondary">
+                Fermer
+              </button>
+              <button type="button" onClick={() => window.print()} className="btn-primary">
+                <Printer className="h-4 w-4" /> Imprimer
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal confirmation suppression (non Mediciel uniquement) */}
+      <Modal
+        ouvert={!!opSupprimer}
+        onFermer={() => setOpSupprimer(null)}
+        titre="Supprimer l'opération"
+        sousTitre="Seules les opérations saisies manuellement (non Mediciel) peuvent être supprimées."
+      >
+        <div className="space-y-4">
+          <div className="rounded-ctl border border-line bg-surface-muted p-3 text-xs">
+            <div className="font-bold text-ink">{opSupprimer?.motif}</div>
+            <div className="mt-1 text-ink-soft">
+              {opSupprimer ? `${formatDate(opSupprimer.date)} • ${formatFCFA(opSupprimer.montant)}` : ''}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setOpSupprimer(null)} className="btn-secondary">
+              Annuler
+            </button>
+            <button type="button" onClick={() => void confirmerSuppression()} className="btn-danger">
+              Confirmer la suppression
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
