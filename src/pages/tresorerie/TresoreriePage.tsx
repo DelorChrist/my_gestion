@@ -202,7 +202,7 @@ export function TresoreriePage() {
 
   const imprimerOperation = (op: OperationTresorerie) => {
     setOpVoir(op);
-    setTimeout(() => window.print(), 180);
+    setTimeout(() => window.print(), 350);
   };
 
   const colonnes: Colonne<OperationTresorerie>[] = [

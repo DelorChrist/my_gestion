@@ -67,7 +67,7 @@ export function GrossistesPage() {
 
   const imprimer = (op: OperationTresorerie) => {
     setOpVoir(op);
-    setTimeout(() => window.print(), 180);
+    setTimeout(() => window.print(), 350);
   };
 
   const colonnes: Colonne<OperationTresorerie>[] = [
