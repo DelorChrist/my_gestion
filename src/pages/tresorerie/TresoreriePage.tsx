@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
+  Calendar,
   Check,
   Eye,
   Landmark,
@@ -10,14 +11,14 @@ import {
   Plus,
   Printer,
   Trash2,
+  X,
 } from 'lucide-react';
 import type { OperationTresorerie } from '@/domain';
 import { Badge, SourceBadge } from '@/components/ui/Badge';
 import { DataTable, type Colonne } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
-import { PeriodFilter } from '@/components/ui/PeriodFilter';
 import { operationsDesRecettes, situationsComptes } from '@/lib/calculs';
-import { aujourdhui, dansPeriode, periodeDepuisFiltre, type FiltrePeriode } from '@/lib/dates';
+import { aujourdhui } from '@/lib/dates';
 import { formatDate, formatDateHeure, formatFCFA } from '@/lib/format';
 import { STATUT_OPERATION } from '@/lib/statuts';
 import { dataSource } from '@/services';
@@ -33,8 +34,8 @@ function extraireHeure(op: OperationTresorerie): string {
 export function TresoreriePage() {
   const { comptes, operations, recettes, categories, utilisateurs, parametres, utilisateur, peut, executer } = useAppStore();
   const ref = aujourdhui();
-  const [filtrePeriode, setFiltrePeriode] = useState<FiltrePeriode>('mois');
-  const [perso, setPerso] = useState(() => periodeDepuisFiltre('mois', ref));
+  const [dateDebut, setDateDebut] = useState('');
+  const [dateFin, setDateFin] = useState('');
   const [compteFiltre, setCompteFiltre] = useState('tous');
   const [rubriqueFiltre, setRubriqueFiltre] = useState('toutes');
   const [statutFiltre, setStatutFiltre] = useState('tous');
@@ -61,7 +62,6 @@ export function TresoreriePage() {
   const [virMontant, setVirMontant] = useState('');
   const [virMotif, setVirMotif] = useState('');
 
-  const periode = useMemo(() => periodeDepuisFiltre(filtrePeriode, ref, perso), [filtrePeriode, ref, perso]);
   const situations = useMemo(
     () => situationsComptes(comptes, operations, recettes),
     [comptes, operations, recettes],
@@ -91,7 +91,7 @@ export function TresoreriePage() {
 
   const journal = useMemo(() => {
     return toutesOperations
-      .filter((o) => dansPeriode(o.date, periode))
+      .filter((o) => (!dateDebut || o.date >= dateDebut) && (!dateFin || o.date <= dateFin))
       .filter((o) =>
         compteFiltre === 'tous' ? true : o.compteId === compteFiltre || o.compteDestinationId === compteFiltre,
       )
@@ -104,7 +104,7 @@ export function TresoreriePage() {
         const hb = b.historique[0]?.date ?? '';
         return hb.localeCompare(ha);
       });
-  }, [toutesOperations, periode, compteFiltre, rubriqueFiltre, statutFiltre]);
+  }, [toutesOperations, dateDebut, dateFin, compteFiltre, rubriqueFiltre, statutFiltre]);
 
   const peutCreer = peut('tresorerie', 'creer');
   const peutValider = peut('tresorerie', 'valider');
@@ -388,7 +388,14 @@ export function TresoreriePage() {
           <div>
             <h2 className="font-display text-base font-bold text-ink">Journal chronologique</h2>
             <p className="text-[11px] text-ink-soft">
-              Période affichée : du <strong>{formatDate(periode.debut)}</strong> au <strong>{formatDate(periode.fin)}</strong> ({journal.length} opération{journal.length > 1 ? 's' : ''})
+              {dateDebut || dateFin ? (
+                <>
+                  Filtré : {dateDebut ? `du ${formatDate(dateDebut)}` : ''} {dateFin ? `au ${formatDate(dateFin)}` : ''}{' '}
+                </>
+              ) : (
+                'Toutes les dates '
+              )}
+              ({journal.length} opération{journal.length > 1 ? 's' : ''})
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-soft">
@@ -402,8 +409,6 @@ export function TresoreriePage() {
           </label>
         </div>
 
-        <PeriodFilter filtre={filtrePeriode} onFiltreChange={setFiltrePeriode} perso={perso} onPersoChange={setPerso} />
-
         <DataTable
           donnees={journal}
           colonnes={colonnes}
@@ -416,7 +421,41 @@ export function TresoreriePage() {
           }
           placeholderRecherche="Rechercher par motif, rubrique, opérateur, référence..."
           filtresSlot={
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-ctl border border-line bg-surface px-2.5 py-1.5 text-xs">
+                <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
+                <input
+                  type="date"
+                  value={dateDebut}
+                  max={dateFin || undefined}
+                  onChange={(e) => setDateDebut(e.target.value)}
+                  className="bg-transparent font-medium text-ink outline-none"
+                  aria-label="Date de début"
+                />
+                <span className="text-ink-faint">→</span>
+                <input
+                  type="date"
+                  value={dateFin}
+                  min={dateDebut || undefined}
+                  onChange={(e) => setDateFin(e.target.value)}
+                  className="bg-transparent font-medium text-ink outline-none"
+                  aria-label="Date de fin"
+                />
+                {(dateDebut || dateFin) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateDebut('');
+                      setDateFin('');
+                    }}
+                    className="ml-0.5 text-ink-faint hover:text-danger"
+                    title="Effacer les dates"
+                    aria-label="Effacer les dates"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
               <select value={compteFiltre} onChange={(e) => setCompteFiltre(e.target.value)} className="input w-auto">
                 <option value="tous">Tous les comptes</option>
                 {comptes.map((c) => (
@@ -748,7 +787,11 @@ export function TresoreriePage() {
               )}
 
               <div className="mt-5 flex justify-between border-t border-slate-200 pt-2 text-[10px] text-slate-500">
-                <span>Période : du {formatDate(periode.debut)} au {formatDate(periode.fin)}</span>
+                <span>
+                  {dateDebut || dateFin
+                    ? `Période : ${dateDebut ? formatDate(dateDebut) : '...'} au ${dateFin ? formatDate(dateFin) : '...'}`
+                    : 'Journal des opérations'}
+                </span>
                 <span>Imprimé par : {utilisateur?.nom ?? '-'}</span>
               </div>
             </div>
