@@ -64,11 +64,13 @@ export const MODULES: DefModule[] = [
   {
     id: 'peremptions',
     titre: 'Péremptions',
-    description: 'Alertes par lot et seuils, pointage Vendu / Évacué et liste de travail des assistants.',
+    description: 'Produits rangés par emplacement avec prix de vente, montants globaux par état et impression A4.',
     chemin: '/peremptions',
     icone: AlertTriangle,
     sousPages: [
-      { libelle: 'Alertes et pointage', chemin: '/peremptions' },
+      { libelle: 'Par emplacement & pointage', chemin: '/peremptions' },
+      { libelle: 'Synthèse par emplacement', chemin: '/peremptions/emplacements' },
+      { libelle: 'Impression des états', chemin: '/peremptions/impression' },
       { libelle: 'Historique des traitements', chemin: '/peremptions/historique' },
     ],
   },

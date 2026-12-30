@@ -15,7 +15,9 @@ import { EmplacementsPage } from '@/pages/inventaires/EmplacementsPage';
 import { InventairesPage } from '@/pages/inventaires/InventairesPage';
 import { ParametresPage } from '@/pages/parametres/ParametresPage';
 import { SynchronisationPage } from '@/pages/parametres/SynchronisationPage';
+import { PeremptionsEmplacementsPage } from '@/pages/peremptions/PeremptionsEmplacementsPage';
 import { PeremptionsHistoriquePage } from '@/pages/peremptions/PeremptionsHistoriquePage';
+import { PeremptionsImpressionPage } from '@/pages/peremptions/PeremptionsImpressionPage';
 import { PeremptionsPage } from '@/pages/peremptions/PeremptionsPage';
 import { RapportsPage } from '@/pages/rapports/RapportsPage';
 import { SyntheseEcartsPage } from '@/pages/rapports/SyntheseEcartsPage';
@@ -84,6 +86,8 @@ export default function App() {
             <Route path="/depenses/salaires" element={<Garde module="depenses"><SalairesPage /></Garde>} />
 
             <Route path="/peremptions" element={<Garde module="peremptions"><PeremptionsPage /></Garde>} />
+            <Route path="/peremptions/emplacements" element={<Garde module="peremptions"><PeremptionsEmplacementsPage /></Garde>} />
+            <Route path="/peremptions/impression" element={<Garde module="peremptions"><PeremptionsImpressionPage /></Garde>} />
             <Route path="/peremptions/historique" element={<Garde module="peremptions"><PeremptionsHistoriquePage /></Garde>} />
 
             <Route path="/inventaires" element={<Garde module="inventaires"><InventairesPage /></Garde>} />

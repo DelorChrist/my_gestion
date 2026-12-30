@@ -13,7 +13,14 @@ import {
 import { aujourdhui, dansPeriode, periodeDepuisFiltre, type FiltrePeriode } from '@/lib/dates';
 import { formatDate, formatDateHeure, formatFCFA } from '@/lib/format';
 import { libelleRole } from '@/lib/permissions';
-import { STATUT_CHEQUE, STATUT_IMPORT, STATUT_PEREMPTION, STATUT_RAPPORT, STATUT_TACHE } from '@/lib/statuts';
+import { STATUT_CHEQUE, STATUT_IMPORT, STATUT_RAPPORT, STATUT_TACHE } from '@/lib/statuts';
+import {
+  calculerMontantsParEtat,
+  DEF_ETATS_UI,
+  enrichirPeremptions,
+  filtrerParEtat,
+  libelleFiltreEtat,
+} from '@/pages/peremptions/peremptionsUtils';
 import { dataSource } from '@/services';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -54,6 +61,7 @@ export function ImpressionPage() {
 
   const ref = aujourdhui();
   const [famille, setFamille] = useState<FamilleId>('tresorerie');
+  const [etatPerempFiltre, setEtatPerempFiltre] = useState<string>('tous');
   const [filtre, setFiltre] = useState<FiltrePeriode>('mois');
   const [perso, setPerso] = useState(() => periodeDepuisFiltre('mois', ref));
   const periode = useMemo(() => periodeDepuisFiltre(filtre, ref, perso), [filtre, ref, perso]);
@@ -116,18 +124,35 @@ export function ImpressionPage() {
             STATUT_CHEQUE[c.statut].libelle,
           ]),
         };
-      case 'peremptions':
+      case 'peremptions': {
+        const enrichies = enrichirPeremptions(peremptions, produits, emplacements, parametres).filter((x) =>
+          filtrerParEtat(x, etatPerempFiltre),
+        );
+        const syn = calculerMontantsParEtat(enrichies);
         return {
-          entetes: ['Produit', 'Lot', 'Péremption', 'Reliquat / Init.', 'Emplacement', 'Statut'],
-          lignes: peremptions.map((p) => [
-            prodMap.get(p.produitId)?.libelle ?? p.produitId,
-            p.lot,
-            formatDate(p.datePeremption),
-            `${quantiteRestante(p)} / ${p.quantiteInitiale}`,
-            empMap.get(p.emplacementId)?.rayon ?? '-',
-            STATUT_PEREMPTION[statutPeremption(p, parametres)].libelle,
-          ]),
+          entetes: ['Emplacement', 'Produit', 'Lot', 'Péremption', 'Prix de vente', 'Montant', 'État'],
+          lignes: [
+            ...enrichies.map((x) => [
+              x.emplacement ? `${x.emplacement.code} - ${x.emplacement.libelle}` : '-',
+              x.produit?.libelle ?? x.peremption.produitId,
+              x.peremption.lot,
+              formatDate(x.peremption.datePeremption),
+              formatFCFA(x.prixUnitaire),
+              formatFCFA(x.montantLigne),
+              DEF_ETATS_UI[x.etat].libelle,
+            ]),
+            [
+              'TOTAL GLOBAL',
+              `${syn.total.count} produit(s)`,
+              `Filtre : ${libelleFiltreEtat(etatPerempFiltre)}`,
+              '-',
+              '-',
+              formatFCFA(syn.total.montant),
+              '-',
+            ],
+          ],
         };
+      }
       case 'inventaires':
         return {
           entetes: ['Date', 'Plage', 'Inventaire', 'Emplacements', 'Statut'],
@@ -159,7 +184,7 @@ export function ImpressionPage() {
           ],
         };
     }
-  }, [famille, comptes, operations, recettes, depenses, categories, factures, reglements, salaires, cheques, peremptions, prodMap, empMap, parametres, taches, rapports, utilisateurs, imports, periode]);
+  }, [famille, etatPerempFiltre, comptes, operations, recettes, depenses, categories, factures, reglements, salaires, cheques, peremptions, produits, emplacements, prodMap, empMap, parametres, taches, rapports, utilisateurs, imports, periode]);
 
   const lancerImpression = () => {
     if (utilisateur) {
@@ -197,6 +222,9 @@ export function ImpressionPage() {
 
   // Garde pour types non utilisés dans certains switch
   void montantRetenu;
+  void quantiteRestante;
+  void statutPeremption;
+  void prodMap;
   void situationFacture;
   void nomCompte;
 
@@ -240,6 +268,33 @@ export function ImpressionPage() {
           ))}
         </div>
         <PeriodFilter filtre={filtre} onFiltreChange={setFiltre} perso={perso} onPersoChange={setPerso} />
+        {famille === 'peremptions' && (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
+            <span className="mr-1 text-xs font-semibold text-ink-soft">Filtrer par état :</span>
+            {[
+              { id: 'tous', label: 'Tous les états' },
+              { id: 'actives', label: 'Alertes actives' },
+              { id: 'expire', label: 'Périmés' },
+              { id: 'urgent', label: 'Critiques' },
+              { id: 'a_surveiller', label: 'À surveiller' },
+              { id: 'vendu', label: 'Vendus' },
+              { id: 'evacue', label: 'Évacués' },
+            ].map((et) => (
+              <button
+                key={et.id}
+                type="button"
+                onClick={() => setEtatPerempFiltre(et.id)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  etatPerempFiltre === et.id
+                    ? 'bg-primary text-white shadow-soft'
+                    : 'border border-line bg-surface-muted text-ink-soft hover:text-primary'
+                }`}
+              >
+                {et.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Aperçu A4 (imprimé via .print-area) */}

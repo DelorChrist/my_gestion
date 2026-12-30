@@ -1,18 +1,39 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Check, CheckCircle2, Plus, Search, Trash, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Layers,
+  List,
+  MapPin,
+  Plus,
+  Printer,
+  Search,
+  Trash,
+  X,
+} from 'lucide-react';
 import type { Peremption } from '@/domain';
-import { KpiCard3D } from '@/components/cards3d/KpiCard3D';
-import { Badge } from '@/components/ui/Badge';
-import { DataTable, type Colonne } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
-import { estAlerteActive, joursAvantPeremption, quantiteRestante, statutPeremption } from '@/lib/calculs';
+import { quantiteRestante } from '@/lib/calculs';
 import { aujourdhui } from '@/lib/dates';
-import { formatDate } from '@/lib/format';
-import { MOTIFS_EVACUATION, STATUT_PEREMPTION } from '@/lib/statuts';
+import { formatDate, formatFCFA } from '@/lib/format';
+import { MOTIFS_EVACUATION } from '@/lib/statuts';
 import { dataSource } from '@/services';
 import { useAppStore } from '@/store/useAppStore';
+import { BadgeEtatPeremption, EtatPeremptionsPrintSheet } from './EtatPeremptionsPrintSheet';
+import {
+  calculerMontantsParEtat,
+  DEF_ETATS_UI,
+  enrichirPeremptions,
+  filtrerParEtat,
+  grouperParEmplacement,
+  type EtatPeremptionUI,
+  type PeremptionEnrichie,
+} from './peremptionsUtils';
 
 interface LigneDateLot {
   datePeremption: string;
@@ -21,14 +42,22 @@ interface LigneDateLot {
 
 export function PeremptionsPage() {
   const [searchParams] = useSearchParams();
-  const { peremptions, produits, emplacements, employes, parametres, peut, executer } = useAppStore();
+  const reduit = useReducedMotion() ?? false;
+  const { peremptions, produits, emplacements, employes, parametres, utilisateur, peut, executer } = useAppStore();
 
-  // « tous » par défaut afin que l'utilisateur puisse immédiatement décocher un produit pointé Vendu par erreur
   const [statutFiltre, setStatutFiltre] = useState(searchParams.get('statut') || 'tous');
-  const [rechercheMobile, setRechercheMobile] = useState('');
-  const [empFiltre, setEmpFiltre] = useState('tous');
+  const [empFiltre, setEmpFiltre] = useState(searchParams.get('emp') || 'tous');
   const [asstFiltre, setAsstFiltre] = useState('tous');
+  const [termeRecherche, setTermeRecherche] = useState('');
+  const [vueMode, setVueMode] = useState<'emplacement' | 'liste'>('emplacement');
 
+  // Aperçu d'impression A4 de l'état filtré (ou d'un emplacement précis)
+  const [apercuImpression, setApercuImpression] = useState<{
+    ouvert: boolean;
+    empId?: string;
+  }>({ ouvert: false });
+
+  // Modal ajout lot / date
   const [modAjout, setModAjout] = useState(false);
   const [rechercheProd, setRechercheProd] = useState('');
   const [produitId, setProduitId] = useState(produits[0]?.id ?? '');
@@ -37,13 +66,13 @@ export function PeremptionsPage() {
   const [assistantId, setAssistantId] = useState(employes[3]?.id ?? '');
   const [obsAjout, setObsAjout] = useState('');
 
+  // Modal évacuation
   const [evacCible, setEvacCible] = useState<Peremption | null>(null);
   const [evacDate, setEvacDate] = useState(aujourdhui());
   const [evacMotif, setEvacMotif] = useState(MOTIFS_EVACUATION[0]);
   const [evacObs, setEvacObs] = useState('');
 
   const prodMap = useMemo(() => new Map(produits.map((p) => [p.id, p])), [produits]);
-  const empMap = useMemo(() => new Map(emplacements.map((e) => [e.id, e])), [emplacements]);
   const nomEmploye = (id?: string) => {
     const e = employes.find((x) => x.id === id);
     return e ? `${e.prenom} ${e.nom}` : 'Non affecté';
@@ -58,43 +87,17 @@ export function PeremptionsPage() {
   }, [produits, rechercheProd]);
 
   const enrichies = useMemo(
-    () =>
-      peremptions
-        .map((p) => {
-          const aPointageVendu = p.pointages.some((pt) => pt.type === 'vendu');
-          const aPointageEvacue = p.pointages.some((pt) => pt.type === 'evacue');
-          const statut = statutPeremption(p, parametres);
-          const estVendu = aPointageVendu && statut === 'traite';
-          const estEvacue = aPointageEvacue && !estVendu && statut === 'traite';
-          return {
-            peremption: p,
-            produit: prodMap.get(p.produitId),
-            emplacement: empMap.get(p.emplacementId),
-            restante: quantiteRestante(p),
-            jours: joursAvantPeremption(p),
-            statut,
-            estVendu,
-            estEvacue,
-          };
-        })
-        .sort((a, b) => {
-          // Alertes actives d'abord, puis tri par date de péremption la plus proche
-          const oa = a.statut === 'traite' ? 1 : 0;
-          const ob = b.statut === 'traite' ? 1 : 0;
-          if (oa !== ob) return oa - ob;
-          return a.peremption.datePeremption.localeCompare(b.peremption.datePeremption);
-        }),
-    [peremptions, prodMap, empMap, parametres],
+    () => enrichirPeremptions(peremptions, produits, emplacements, parametres),
+    [peremptions, produits, emplacements, parametres],
   );
 
+  // Synthèse globale (montant FCFA + nombre) par état
+  const syntheseGlobale = useMemo(() => calculerMontantsParEtat(enrichies), [enrichies]);
+
   const filtrees = useMemo(() => {
-    const q = rechercheMobile.trim().toLowerCase();
+    const q = termeRecherche.trim().toLowerCase();
     return enrichies
-      .filter((x) => {
-        if (statutFiltre === 'actives') return estAlerteActive(x.statut);
-        if (statutFiltre === 'tous') return true;
-        return x.statut === statutFiltre;
-      })
+      .filter((x) => filtrerParEtat(x, statutFiltre))
       .filter((x) => (empFiltre === 'tous' ? true : x.peremption.emplacementId === empFiltre))
       .filter((x) => (asstFiltre === 'tous' ? true : x.peremption.assistantId === asstFiltre))
       .filter(
@@ -102,19 +105,13 @@ export function PeremptionsPage() {
           !q ||
           (x.produit?.libelle ?? '').toLowerCase().includes(q) ||
           x.peremption.lot.toLowerCase().includes(q) ||
-          (x.produit?.cip ?? '').includes(q),
+          (x.produit?.cip ?? '').includes(q) ||
+          (x.emplacement?.libelle ?? '').toLowerCase().includes(q),
       );
-  }, [enrichies, statutFiltre, empFiltre, asstFiltre, rechercheMobile]);
+  }, [enrichies, statutFiltre, empFiltre, asstFiltre, termeRecherche]);
 
-  const kpis = useMemo(
-    () => ({
-      surveiller: enrichies.filter((x) => x.statut === 'a_surveiller').length,
-      urgent: enrichies.filter((x) => x.statut === 'urgent').length,
-      expire: enrichies.filter((x) => x.statut === 'expire').length,
-      traite: enrichies.filter((x) => x.statut === 'traite').length,
-    }),
-    [enrichies],
-  );
+  const groupesEmplacements = useMemo(() => grouperParEmplacement(filtrees), [filtrees]);
+  const montantFiltre = useMemo(() => filtrees.reduce((s, x) => s + x.montantLigne, 0), [filtrees]);
 
   const peutCreer = peut('peremptions', 'creer');
   const peutPointer = peut('peremptions', 'modifier');
@@ -197,198 +194,472 @@ export function PeremptionsPage() {
     if (ok) setEvacCible(null);
   };
 
-  const colonnes: Colonne<(typeof enrichies)[number]>[] = [
+  const ouvrirImpression = (empId?: string, imprimerDirect = false) => {
+    setApercuImpression({ ouvert: true, empId });
+    if (imprimerDirect) {
+      setTimeout(() => window.print(), 350);
+    }
+  };
+
+  const itemsAImprimer = useMemo(
+    () =>
+      apercuImpression.empId
+        ? filtrees.filter((x) => x.peremption.emplacementId === apercuImpression.empId)
+        : filtrees,
+    [filtrees, apercuImpression.empId],
+  );
+
+  const empLibelleImpression = useMemo(() => {
+    const cible = apercuImpression.empId ?? (empFiltre !== 'tous' ? empFiltre : undefined);
+    if (!cible) return 'Tous les emplacements';
+    return emplacements.find((e) => e.id === cible)?.libelle ?? cible;
+  }, [apercuImpression.empId, empFiltre, emplacements]);
+
+  const cartesEtats: {
+    id: EtatPeremptionUI;
+    titre: string;
+    bordure: string;
+    fond: string;
+    texte: string;
+    icone: typeof AlertTriangle;
+  }[] = [
     {
-      cle: 'vendu',
-      titre: 'Vendu',
-      align: 'center',
-      rendu: ({ peremption, statut, estVendu }) => {
-        const bloqueExpire = statut === 'expire' && !peutValiderExpire && !estVendu;
-        return (
-          <button
-            type="button"
-            disabled={!peutPointer || bloqueExpire}
-            onClick={() => void basculerVendu(peremption, estVendu)}
-            title={
-              estVendu
-                ? 'Décocher pour annuler « Vendu »'
-                : bloqueExpire
-                  ? 'Lot expiré : validation responsable requise'
-                  : 'Cocher « Vendu »'
-            }
-            aria-label={estVendu ? 'Décocher vendu' : 'Cocher vendu'}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 transition ${
-              estVendu
-                ? 'border-success bg-success text-white shadow-soft hover:bg-success/90'
-                : 'border-slate-300 bg-surface text-transparent hover:border-success hover:text-success/40'
-            } disabled:cursor-not-allowed disabled:opacity-45`}
-          >
-            <Check className="h-4 w-4 stroke-[3]" />
-          </button>
-        );
-      },
+      id: 'expire',
+      titre: 'Périmés (Expirés)',
+      bordure: 'border-red-300 hover:border-red-500 border-l-4 border-l-red-600',
+      fond: 'bg-red-50/70 dark:bg-red-950/25',
+      texte: 'text-red-700 dark:text-red-300',
+      icone: AlertOctagon,
     },
     {
-      cle: 'prod',
-      titre: 'Produit / Lot',
-      rendu: ({ peremption, produit, estVendu }) => (
-        <div className={estVendu ? 'opacity-65' : undefined}>
-          <div className={`font-semibold text-ink ${estVendu ? 'line-through' : ''}`}>
-            {produit?.libelle ?? peremption.produitId}
-          </div>
-          <div className="text-[11px] text-ink-soft">
-            Lot <strong className="font-mono text-ink">{peremption.lot}</strong> • CIP {produit?.cip ?? '-'}
-          </div>
-        </div>
-      ),
+      id: 'urgent',
+      titre: `Critiques (≤ ${parametres.seuilUrgentJours} j)`,
+      bordure: 'border-orange-300 hover:border-orange-500 border-l-4 border-l-orange-500',
+      fond: 'bg-orange-50/70 dark:bg-orange-950/25',
+      texte: 'text-orange-700 dark:text-orange-300',
+      icone: AlertTriangle,
     },
     {
-      cle: 'date',
-      titre: 'Péremption',
-      triValeur: (x) => x.peremption.datePeremption,
-      rendu: ({ peremption, jours }) => (
-        <div>
-          <div className="font-semibold">{formatDate(peremption.datePeremption)}</div>
-          <div className={`text-[11px] ${jours < 0 ? 'text-danger font-bold' : 'text-ink-soft'}`}>
-            {jours < 0 ? `Expiré depuis ${Math.abs(jours)} j` : `Dans ${jours} j`}
-          </div>
-        </div>
-      ),
+      id: 'a_surveiller',
+      titre: `À surveiller (≤ ${parametres.seuilSurveillerJours} j)`,
+      bordure: 'border-amber-300 hover:border-amber-500 border-l-4 border-l-amber-400',
+      fond: 'bg-amber-50/60 dark:bg-amber-950/20',
+      texte: 'text-amber-800 dark:text-amber-200',
+      icone: AlertTriangle,
     },
     {
-      cle: 'emp',
-      titre: 'Emplacement & Assistant',
-      rendu: ({ emplacement, peremption }) => (
-        <div className="text-xs">
-          <div className="font-medium text-ink">{emplacement?.rayon ?? '-'}</div>
-          <div className="text-ink-soft">{nomEmploye(peremption.assistantId)}</div>
-        </div>
-      ),
+      id: 'vendu',
+      titre: 'Vendus',
+      bordure: 'border-emerald-300 hover:border-emerald-500 border-l-4 border-l-emerald-500',
+      fond: 'bg-emerald-50/60 dark:bg-emerald-950/20',
+      texte: 'text-emerald-700 dark:text-emerald-300',
+      icone: CheckCircle2,
     },
     {
-      cle: 'statut',
-      titre: 'Statut',
-      rendu: ({ statut, estVendu, estEvacue }) => {
-        if (estVendu) return <Badge ton="success">Vendu ✓</Badge>;
-        if (estEvacue) return <Badge ton="neutral">Évacué</Badge>;
-        const s = STATUT_PEREMPTION[statut];
-        return <Badge ton={s.ton}>{s.libelle}</Badge>;
-      },
-    },
-    {
-      cle: 'act',
-      titre: 'Autre sortie',
-      align: 'right',
-      rendu: ({ peremption, statut }) => {
-        if (statut === 'traite' || !peutPointer) return <span className="text-xs text-ink-faint">-</span>;
-        return (
-          <button
-            type="button"
-            onClick={() => ouvrirEvacuation(peremption)}
-            className="btn-secondary btn-sm"
-            title="Pointer Évacué (destruction, retour…)"
-          >
-            <Trash className="h-3.5 w-3.5 text-danger" /> Évacué
-          </button>
-        );
-      },
+      id: 'evacue',
+      titre: 'Évacués',
+      bordure: 'border-slate-300 hover:border-slate-500 border-l-4 border-l-slate-500',
+      fond: 'bg-slate-100/70 dark:bg-slate-900/40',
+      texte: 'text-slate-700 dark:text-slate-300',
+      icone: Trash,
     },
   ];
 
   const filtresChips = [
-    { id: 'tous', label: 'Tous', count: enrichies.length },
-    { id: 'actives', label: 'Alertes', count: kpis.surveiller + kpis.urgent + kpis.expire },
-    { id: 'expire', label: 'Expirés', count: kpis.expire },
-    { id: 'urgent', label: 'Urgents', count: kpis.urgent },
-    { id: 'a_surveiller', label: 'À surveiller', count: kpis.surveiller },
-    { id: 'traite', label: 'Vendus / Évacués', count: kpis.traite },
+    { id: 'tous', label: 'Tous', count: syntheseGlobale.total.count },
+    { id: 'actives', label: 'Alertes actives', count: syntheseGlobale.actives.count },
+    { id: 'expire', label: 'Périmés', count: syntheseGlobale.expire.count },
+    { id: 'urgent', label: 'Critiques', count: syntheseGlobale.urgent.count },
+    { id: 'a_surveiller', label: 'À surveiller', count: syntheseGlobale.a_surveiller.count },
+    { id: 'vendu', label: 'Vendus', count: syntheseGlobale.vendu.count },
+    { id: 'evacue', label: 'Évacués', count: syntheseGlobale.evacue.count },
   ];
+
+  const renduCarteMobile = (x: PeremptionEnrichie) => {
+    const { peremption, produit, emplacement, jours, etat, estVendu, prixUnitaire, montantLigne, quantiteValorisee } = x;
+    const def = DEF_ETATS_UI[etat];
+    const bloqueExpire = etat === 'expire' && !peutValiderExpire && !estVendu;
+    return (
+      <motion.div
+        key={peremption.id}
+        layout={!reduit}
+        initial={reduit ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={`rounded-card border p-3.5 transition ${def.carteCls}`}
+      >
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1">
+            <div className={`font-display text-sm font-bold leading-snug text-ink ${estVendu ? 'line-through opacity-75' : ''}`}>
+              {produit?.libelle ?? peremption.produitId}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-soft">
+              <strong className="font-semibold text-ink">{formatDate(peremption.datePeremption)}</strong>
+              <span className={jours < 0 ? 'font-bold text-red-600' : etat === 'urgent' ? 'font-bold text-orange-600' : ''}>
+                ({jours < 0 ? `périmé ${Math.abs(jours)} j` : `J−${jours}`})
+              </span>
+              <span>• Lot {peremption.lot}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-ink-soft">
+                Prix vente : <strong className="num text-ink">{formatFCFA(prixUnitaire)}</strong>
+              </span>
+              {quantiteValorisee > 1 && (
+                <span className="text-ink-soft">
+                  • Total (×{quantiteValorisee}) :{' '}
+                  <strong className={`num ${def.texteMontantCls}`}>{formatFCFA(montantLigne)}</strong>
+                </span>
+              )}
+            </div>
+            <div className="mt-0.5 text-[11px] text-ink-faint">
+              {emplacement?.libelle ?? '-'} • {nomEmploye(peremption.assistantId)}
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <BadgeEtatPeremption etat={etat} />
+          </div>
+        </div>
+
+        {peutPointer && (
+          <div className="mt-3 flex items-center gap-2 border-t border-black/10 pt-3 dark:border-white/10">
+            <button
+              type="button"
+              disabled={bloqueExpire}
+              onClick={() => void basculerVendu(peremption, estVendu)}
+              className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-ctl border-2 text-sm font-bold transition active:scale-[0.98] ${
+                estVendu
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-emerald-600/50 bg-white/85 text-emerald-700 hover:bg-emerald-50 dark:bg-slate-900/60 dark:text-emerald-300'
+              } disabled:cursor-not-allowed disabled:opacity-45`}
+            >
+              <span
+                className={`inline-flex h-5 w-5 items-center justify-center rounded-md border-2 ${
+                  estVendu ? 'border-white bg-white/20' : 'border-emerald-600'
+                }`}
+              >
+                {estVendu && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+              </span>
+              {estVendu ? 'Vendu - toucher pour décocher' : 'Pointer Vendu'}
+            </button>
+
+            {etat !== 'vendu' && etat !== 'evacue' && (
+              <button
+                type="button"
+                onClick={() => ouvrirEvacuation(peremption)}
+                className="btn-secondary min-h-[44px] px-3.5"
+                title="Évacuer"
+                aria-label="Pointer évacué"
+              >
+                <Trash className="h-4 w-4 text-danger" />
+              </button>
+            )}
+          </div>
+        )}
+      </motion.div>
+    );
+  };
+
+  const renduTableauLignes = (lignes: PeremptionEnrichie[], afficherColonneEmplacement: boolean) => (
+    <div className="overflow-x-auto rounded-ctl border border-line bg-surface">
+      <table className="table">
+        <thead>
+          <tr>
+            <th className="w-14 text-center">Vendu</th>
+            <th>Produit / Lot</th>
+            {afficherColonneEmplacement && <th>Emplacement</th>}
+            <th>Péremption</th>
+            <th className="text-right">Prix de vente</th>
+            <th className="text-right">Montant</th>
+            <th>Assistant</th>
+            <th>État</th>
+            <th className="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((x) => {
+            const { peremption, produit, emplacement, jours, etat, estVendu, prixUnitaire, montantLigne, quantiteValorisee } = x;
+            const def = DEF_ETATS_UI[etat];
+            const bloqueExpire = etat === 'expire' && !peutValiderExpire && !estVendu;
+            return (
+              <tr key={peremption.id} className={`transition ${def.ligneCls}`}>
+                <td className="text-center">
+                  <button
+                    type="button"
+                    disabled={!peutPointer || bloqueExpire}
+                    onClick={() => void basculerVendu(peremption, estVendu)}
+                    title={
+                      estVendu
+                        ? 'Décocher pour annuler « Vendu »'
+                        : bloqueExpire
+                          ? 'Lot périmé : validation responsable requise'
+                          : 'Cocher « Vendu »'
+                    }
+                    aria-label={estVendu ? 'Décocher vendu' : 'Cocher vendu'}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 transition ${
+                      estVendu
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-soft hover:bg-emerald-700'
+                        : 'border-slate-300 bg-white text-transparent hover:border-emerald-600 hover:text-emerald-600/40'
+                    } disabled:cursor-not-allowed disabled:opacity-45`}
+                  >
+                    <Check className="h-4 w-4 stroke-[3]" />
+                  </button>
+                </td>
+                <td>
+                  <div className={estVendu ? 'opacity-70' : undefined}>
+                    <div className={`font-semibold text-ink ${estVendu ? 'line-through' : ''}`}>
+                      {produit?.libelle ?? peremption.produitId}
+                      {quantiteValorisee > 1 && (
+                        <span className="ml-1.5 rounded bg-black/5 px-1.5 py-0.5 text-[10px] font-bold text-ink-soft">
+                          ×{quantiteValorisee}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-ink-soft">
+                      Lot <strong className="font-mono text-ink">{peremption.lot}</strong> • CIP {produit?.cip ?? '-'}
+                    </div>
+                  </div>
+                </td>
+                {afficherColonneEmplacement && (
+                  <td className="text-xs">
+                    <span className="font-mono font-bold text-primary">{emplacement?.code ?? '-'}</span>
+                    <div className="text-ink-soft">{emplacement?.rayon ?? '-'}</div>
+                  </td>
+                )}
+                <td>
+                  <div className="font-semibold text-ink">{formatDate(peremption.datePeremption)}</div>
+                  <div
+                    className={`text-[11px] ${
+                      jours < 0
+                        ? 'font-bold text-red-600'
+                        : etat === 'urgent'
+                          ? 'font-bold text-orange-600'
+                          : 'text-ink-soft'
+                    }`}
+                  >
+                    {jours < 0 ? `Périmé depuis ${Math.abs(jours)} j` : `Dans ${jours} j`}
+                  </div>
+                </td>
+                <td className="td-num font-medium text-ink">{formatFCFA(prixUnitaire)}</td>
+                <td className={`td-num font-bold ${def.texteMontantCls}`}>{formatFCFA(montantLigne)}</td>
+                <td className="text-xs text-ink-soft">{nomEmploye(peremption.assistantId)}</td>
+                <td>
+                  <BadgeEtatPeremption etat={etat} />
+                </td>
+                <td className="text-right">
+                  {etat !== 'vendu' && etat !== 'evacue' && peutPointer ? (
+                    <button
+                      type="button"
+                      onClick={() => ouvrirEvacuation(peremption)}
+                      className="btn-secondary btn-sm bg-white/90"
+                      title="Pointer Évacué (destruction, retour…)"
+                    >
+                      <Trash className="h-3.5 w-3.5 text-danger" /> Évacué
+                    </button>
+                  ) : (
+                    <span className="text-xs text-ink-faint">-</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* En-tête + actions principales (Impression directe + Ajout) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">Gestion des péremptions</h1>
+          <h1 className="font-display text-xl font-extrabold text-ink sm:text-2xl">
+            Gestion des péremptions par emplacement
+          </h1>
           <p className="text-xs text-ink-soft">
-            Cochez simplement <strong>Vendu</strong> (décochable en cas d&apos;erreur). Un produit ayant plusieurs dates apparaît sur plusieurs lignes.
+            Produits rangés par emplacement avec prix de vente, code couleur par état, montants globaux et impression A4.
           </p>
         </div>
-        {peutCreer && (
-          <button type="button" onClick={() => setModAjout(true)} className="btn-primary w-full sm:w-auto">
-            <Plus className="h-4 w-4" /> Ajouter un produit / date
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={() => ouvrirImpression(undefined, false)}
+            className="btn-secondary flex-1 sm:flex-none"
+          >
+            <Printer className="h-4 w-4 text-primary" /> Imprimer l&apos;état ({filtrees.length})
           </button>
-        )}
+          {peutCreer && (
+            <button
+              type="button"
+              onClick={() => setModAjout(true)}
+              className="btn-primary flex-1 sm:flex-none"
+            >
+              <Plus className="h-4 w-4" /> Ajouter produit / date
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <KpiCard3D
-          titre="À surveiller"
-          valeur={String(kpis.surveiller)}
-          icone={AlertTriangle}
-          ton="warning"
-          onClick={() => setStatutFiltre('a_surveiller')}
-        />
-        <KpiCard3D
-          titre="Urgents"
-          valeur={String(kpis.urgent)}
-          icone={AlertTriangle}
-          ton="danger"
-          onClick={() => setStatutFiltre('urgent')}
-        />
-        <KpiCard3D
-          titre="Expirés"
-          valeur={String(kpis.expire)}
-          icone={AlertTriangle}
-          ton="danger"
-          onClick={() => setStatutFiltre('expire')}
-        />
-        <KpiCard3D
-          titre="Vendus / Évacués"
-          valeur={String(kpis.traite)}
-          icone={CheckCircle2}
-          ton="success"
-          onClick={() => setStatutFiltre('traite')}
-        />
+      {/* Bandeaux d'alertes animées selon l'état (Périmés & Critiques) */}
+      {(syntheseGlobale.expire.count > 0 || syntheseGlobale.urgent.count > 0) && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {syntheseGlobale.expire.count > 0 && (
+            <motion.button
+              type="button"
+              onClick={() => setStatutFiltre(statutFiltre === 'expire' ? 'tous' : 'expire')}
+              animate={reduit ? undefined : { scale: [1, 1.008, 1] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              className="flex items-center justify-between gap-3 rounded-card border-2 border-red-500 bg-red-50 px-4 py-3 text-left shadow-soft dark:bg-red-950/35"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white">
+                  {!reduit && (
+                    <span className="absolute inset-0 animate-ping rounded-xl bg-red-500 opacity-35" />
+                  )}
+                  <AlertOctagon className="relative h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-display text-xs font-extrabold uppercase tracking-wide text-red-700 dark:text-red-300">
+                    Alerte produits périmés ({syntheseGlobale.expire.count})
+                  </div>
+                  <div className="truncate text-xs text-red-900/80 dark:text-red-200">
+                    Montant global périmé :{' '}
+                    <strong className="num font-extrabold">{formatFCFA(syntheseGlobale.expire.montant)}</strong>
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                {statutFiltre === 'expire' ? 'Tout voir' : 'Filtrer'}
+              </span>
+            </motion.button>
+          )}
+
+          {syntheseGlobale.urgent.count > 0 && (
+            <button
+              type="button"
+              onClick={() => setStatutFiltre(statutFiltre === 'urgent' ? 'tous' : 'urgent')}
+              className="flex items-center justify-between gap-3 rounded-card border-2 border-orange-400 bg-orange-50 px-4 py-3 text-left shadow-soft transition hover:border-orange-500 dark:bg-orange-950/35"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
+                  <AlertTriangle className={!reduit ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-display text-xs font-extrabold uppercase tracking-wide text-orange-700 dark:text-orange-300">
+                    Seuil critique ≤ {parametres.seuilUrgentJours} j ({syntheseGlobale.urgent.count})
+                  </div>
+                  <div className="truncate text-xs text-orange-900/80 dark:text-orange-200">
+                    Montant global critique :{' '}
+                    <strong className="num font-extrabold">{formatFCFA(syntheseGlobale.urgent.montant)}</strong>
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-white">
+                {statutFiltre === 'urgent' ? 'Tout voir' : 'Filtrer'}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Cartes des MONTANTS GLOBAUX par état (cliquables pour filtrer & imprimer) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {cartesEtats.map((c) => {
+          const Icon = c.icone;
+          const data = syntheseGlobale[c.id];
+          const actif = statutFiltre === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setStatutFiltre(actif ? 'tous' : c.id)}
+              className={`rounded-card border p-3.5 text-left transition shadow-soft ${c.bordure} ${c.fond} ${
+                actif ? 'ring-2 ring-primary' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-bold ${c.texte}`}>{c.titre}</span>
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${c.texte} ${
+                    !reduit && (c.id === 'expire' || c.id === 'urgent') ? 'animate-pulse' : ''
+                  }`}
+                />
+              </div>
+              <div className={`num mt-2 font-display text-lg font-extrabold tracking-tight ${c.texte}`}>
+                {formatFCFA(data.montant)}
+              </div>
+              <div className="mt-0.5 flex items-center justify-between text-[11px] text-ink-soft">
+                <span>
+                  <strong>{data.count}</strong> produit{data.count > 1 ? 's' : ''}
+                </span>
+                <span className="font-semibold underline">
+                  {actif ? 'Filtre actif' : 'Voir état'}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Barre de filtres rapides (très pratique sur téléphone) */}
+      {/* Barre de filtres, mode d'affichage (Par emplacement / Liste) et impression rapide */}
       <div className="card card-pad space-y-3">
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-thin">
-          {filtresChips.map((chip) => {
-            const actif = statutFiltre === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => setStatutFiltre(chip.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  actif
-                    ? 'bg-primary text-white shadow-soft'
-                    : 'border border-line bg-surface-muted text-ink-soft hover:text-primary'
-                }`}
-              >
-                <span>{chip.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    actif ? 'bg-white/25 text-white' : 'bg-surface text-ink'
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-thin">
+            {filtresChips.map((chip) => {
+              const actif = statutFiltre === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setStatutFiltre(chip.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    actif
+                      ? 'bg-primary text-white shadow-soft'
+                      : 'border border-line bg-surface-muted text-ink-soft hover:text-primary'
                   }`}
                 >
-                  {chip.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{chip.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      actif ? 'bg-white/25 text-white' : 'bg-surface text-ink'
+                    }`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex rounded-ctl border border-line bg-surface-muted p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setVueMode('emplacement')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition ${
+                vueMode === 'emplacement' ? 'bg-primary text-white shadow-soft' : 'text-ink-soft hover:text-primary'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" /> Par emplacement
+            </button>
+            <button
+              type="button"
+              onClick={() => setVueMode('liste')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition ${
+                vueMode === 'liste' ? 'bg-primary text-white shadow-soft' : 'text-ink-soft hover:text-primary'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" /> Liste globale
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="relative md:hidden">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
             <input
               type="search"
-              value={rechercheMobile}
-              onChange={(e) => setRechercheMobile(e.target.value)}
-              placeholder="Rechercher produit, CIP, lot…"
+              value={termeRecherche}
+              onChange={(e) => setTermeRecherche(e.target.value)}
+              placeholder="Rechercher produit, CIP, lot, rayon…"
               className="input pl-9"
             />
           </div>
@@ -396,7 +667,7 @@ export function PeremptionsPage() {
             <option value="tous">Tous les emplacements</option>
             {emplacements.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.libelle}
+                {e.code} - {e.libelle}
               </option>
             ))}
           </select>
@@ -410,120 +681,136 @@ export function PeremptionsPage() {
           </select>
         </div>
 
-        {/* VUE MOBILE : grandes cartes tactiles faciles à cocher ✅ */}
-        <div className="space-y-2.5 md:hidden">
-          {filtrees.length === 0 ? (
-            <EmptyState
-              titre="Aucun produit"
-              description="Aucun lot ne correspond à vos filtres."
-            />
-          ) : (
-            filtrees.map(({ peremption, produit, emplacement, jours, statut, estVendu, estEvacue }) => {
-              const bloqueExpire = statut === 'expire' && !peutValiderExpire && !estVendu;
-              const s = STATUT_PEREMPTION[statut];
-              return (
-                <div
-                  key={peremption.id}
-                  className={`rounded-card border p-3.5 transition ${
-                    estVendu
-                      ? 'border-success/40 bg-success/5'
-                      : statut === 'expire' || statut === 'urgent'
-                        ? 'border-danger/35 bg-surface'
-                        : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="min-w-0 flex-1">
-                      <div className={`font-display text-sm font-bold leading-snug text-ink ${estVendu ? 'line-through opacity-75' : ''}`}>
-                        {produit?.libelle ?? peremption.produitId}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-soft">
-                        <strong className="font-semibold text-ink">{formatDate(peremption.datePeremption)}</strong>
-                        <span className={jours < 0 ? 'font-bold text-danger' : ''}>
-                          ({jours < 0 ? `expiré ${Math.abs(jours)} j` : `J−${jours}`})
-                        </span>
-                        <span>• Lot {peremption.lot}</span>
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-ink-faint">
-                        {emplacement?.rayon ?? '-'} • {nomEmploye(peremption.assistantId)}
-                      </div>
-                    </div>
+        {/* Barre récapitulative de la sélection courante + bouton Imprimer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-ctl border border-line bg-surface-muted px-3.5 py-2 text-xs">
+          <div className="text-ink-soft">
+            Sélection : <strong className="text-ink">{filtrees.length}</strong> produit(s) dans{' '}
+            <strong className="text-ink">{groupesEmplacements.length}</strong> emplacement(s) • Montant global :{' '}
+            <strong className="num text-sm font-extrabold text-primary">{formatFCFA(montantFiltre)}</strong>
+          </div>
+          <button
+            type="button"
+            onClick={() => ouvrirImpression(undefined, true)}
+            className="btn-secondary btn-sm"
+          >
+            <Printer className="h-3.5 w-3.5 text-primary" /> Imprimer cet état A4
+          </button>
+        </div>
 
-                    <div className="shrink-0">
-                      {estVendu ? (
-                        <Badge ton="success">Vendu ✓</Badge>
-                      ) : estEvacue ? (
-                        <Badge ton="neutral">Évacué</Badge>
-                      ) : (
-                        <Badge ton={s.ton}>{s.libelle}</Badge>
-                      )}
+        {/* CONTENU : RANGÉ PAR EMPLACEMENT (défaut) OU LISTE GLOBALE */}
+        {filtrees.length === 0 ? (
+          <EmptyState titre="Aucun produit" description="Aucun lot ne correspond à vos critères actuels." />
+        ) : vueMode === 'emplacement' ? (
+          <div className="space-y-5 pt-1">
+            {groupesEmplacements.map((g) => (
+              <section
+                key={g.emplacementId}
+                className="overflow-hidden rounded-card border border-line bg-surface shadow-soft"
+              >
+                {/* En-tête de l'emplacement */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-primary/12 px-2.5 py-1 font-mono text-xs font-bold text-primary">
+                      <MapPin className="h-3.5 w-3.5" /> {g.code}
+                    </span>
+                    <div>
+                      <h2 className="font-display text-sm font-extrabold text-ink">{g.libelle}</h2>
+                      <p className="text-[11px] text-ink-soft">
+                        {g.site} › {g.zone} • {g.items.length} produit{g.items.length > 1 ? 's' : ''}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Zone d'action tactile large pour le pouce */}
-                  {peutPointer && (
-                    <div className="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
-                      <button
-                        type="button"
-                        disabled={bloqueExpire}
-                        onClick={() => void basculerVendu(peremption, estVendu)}
-                        className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-ctl border-2 text-sm font-bold transition active:scale-[0.98] ${
-                          estVendu
-                            ? 'border-success bg-success text-white'
-                            : 'border-success/40 bg-success/5 text-success hover:bg-success/10'
-                        } disabled:cursor-not-allowed disabled:opacity-45`}
-                      >
-                        <span
-                          className={`inline-flex h-5 w-5 items-center justify-center rounded-md border-2 ${
-                            estVendu ? 'border-white bg-white/20' : 'border-success'
-                          }`}
-                        >
-                          {estVendu && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                        </span>
-                        {estVendu ? 'Vendu - toucher pour décocher' : 'Pointer Vendu'}
-                      </button>
-
-                      {statut !== 'traite' && (
-                        <button
-                          type="button"
-                          onClick={() => ouvrirEvacuation(peremption)}
-                          className="btn-secondary min-h-[44px] px-3.5"
-                          title="Évacuer"
-                          aria-label="Pointer évacué"
-                        >
-                          <Trash className="h-4 w-4 text-danger" />
-                        </button>
-                      )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {g.nbExpire > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
+                        {g.nbExpire} périmé{g.nbExpire > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    {g.nbUrgent > 0 && (
+                      <span className="rounded-full bg-orange-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        {g.nbUrgent} critique{g.nbUrgent > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    {g.nbSurveiller > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        {g.nbSurveiller} à surveiller
+                      </span>
+                    )}
+                    <div className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs">
+                      Total rayon : <strong className="num font-extrabold text-primary">{formatFCFA(g.montantTotal)}</strong>
                     </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => ouvrirImpression(g.emplacementId, false)}
+                      className="btn-secondary btn-sm"
+                      title="Aperçu et impression de cet emplacement"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              );
-            })
-          )}
-        </div>
 
-        {/* VUE ORDINATEUR : tableau propre avec case à cocher Vendu */}
-        <div className="hidden md:block">
-          <DataTable
-            donnees={filtrees}
-            colonnes={colonnes}
-            cleLigne={(x) => x.peremption.id}
-            recherche={(x, q) =>
-              (x.produit?.libelle ?? '').toLowerCase().includes(q) ||
-              x.peremption.lot.toLowerCase().includes(q) ||
-              (x.produit?.cip ?? '').includes(q)
-            }
-            placeholderRecherche="Rechercher produit, CIP ou lot…"
-          />
-        </div>
+                {/* Mobile : cartes tactiles colorées */}
+                <div className="space-y-2.5 p-3 md:hidden">
+                  {g.items.map(renduCarteMobile)}
+                </div>
+
+                {/* Bureau : tableau coloré avec prix de vente */}
+                <div className="hidden p-3 md:block">
+                  {renduTableauLignes(g.items, false)}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div>
+            <div className="space-y-2.5 md:hidden">{filtrees.map(renduCarteMobile)}</div>
+            <div className="hidden md:block">{renduTableauLignes(filtrees, true)}</div>
+          </div>
+        )}
       </div>
+
+      {/* Modal Aperçu & Impression A4 de l'état sélectionné */}
+      <Modal
+        ouvert={apercuImpression.ouvert}
+        onFermer={() => setApercuImpression({ ouvert: false })}
+        titre="Aperçu avant impression A4"
+        sousTitre="État des produits rangés par emplacement avec prix de vente et montants globaux."
+        largeur="xl"
+      >
+        <div className="space-y-4">
+          <EtatPeremptionsPrintSheet
+            nomStructure={parametres.nomStructure}
+            adresseStructure={parametres.adresseStructure}
+            utilisateurNom={utilisateur?.nom ?? '-'}
+            filtreEtat={statutFiltre}
+            emplacementLibelle={empLibelleImpression}
+            items={itemsAImprimer}
+            nomEmploye={nomEmploye}
+          />
+          <div className="no-print flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setApercuImpression({ ouvert: false })}
+              className="btn-secondary"
+            >
+              Fermer
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn-primary">
+              <Printer className="h-4 w-4" /> Imprimer / PDF A4
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Modal Ajout d'un produit avec une ou plusieurs dates de péremption */}
       <Modal
         ouvert={modAjout}
         onFermer={() => setModAjout(false)}
         titre="Ajouter un produit / date de péremption"
-        sousTitre="Si un produit a plusieurs dates de péremption, ajoutez-les ici : chacune apparaîtra sur sa propre ligne."
+        sousTitre="Si un produit a plusieurs dates de péremption, ajoutez-les ici : chacune apparaîtra dans son emplacement avec son prix de vente."
         largeur="lg"
       >
         <form onSubmit={soumettreAjout} className="space-y-4">
@@ -539,7 +826,7 @@ export function PeremptionsPage() {
             <select value={produitId} onChange={(e) => setProduitId(e.target.value)} className="input" required>
               {produitsFiltres.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.libelle} - CIP {p.cip}
+                  {p.libelle} - {formatFCFA(p.prixVente)} (CIP {p.cip})
                 </option>
               ))}
             </select>
@@ -589,7 +876,7 @@ export function PeremptionsPage() {
               <select value={emplacementId} onChange={(e) => setEmplacementId(e.target.value)} className="input">
                 {emplacements.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.libelle}
+                    {e.code} - {e.libelle}
                   </option>
                 ))}
               </select>
